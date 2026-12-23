@@ -204,13 +204,10 @@ pub fn preview_rar(
 }
 
 fn map_rar_error(err: unrar::error::UnrarError) -> RustyRarError {
-    let msg = err.to_string();
-    let lower = msg.to_ascii_lowercase();
-    if lower.contains("missing password") || lower.contains("password required") {
-        RustyRarError::PasswordRequired
-    } else if lower.contains("bad password") || lower.contains("wrong password") || lower.contains("checksum") {
-        RustyRarError::InvalidPassword
-    } else {
-        RustyRarError::Rar(msg)
+    use unrar::error::Code;
+    match err.code {
+        Code::MissingPassword => RustyRarError::PasswordRequired,
+        Code::BadPassword => RustyRarError::InvalidPassword,
+        _ => RustyRarError::Rar(err.to_string()),
     }
 }
