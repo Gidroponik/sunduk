@@ -1,3 +1,4 @@
+use crate::i18n::{Language, tr};
 use serde::Serialize;
 
 #[derive(Debug, Clone, Serialize)]
@@ -28,13 +29,19 @@ pub fn status() -> ContextMenuStatus {
     }
 }
 
+/// Writes the Explorer menu labels in the chosen language. The registry key
+/// names stay the same, so switching language never breaks the menu.
 #[cfg(windows)]
-pub fn set_enabled(enable: bool) -> Result<ContextMenuStatus, String> {
+pub fn set_enabled(enable: bool, lang: Language) -> Result<ContextMenuStatus, String> {
     use winreg::RegKey;
     use winreg::enums::HKEY_CURRENT_USER;
 
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let exts = [".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".zst"];
+    let compress_label = tr(lang, "Compress with RustyRAR");
+    let open_label = tr(lang, "Open with RustyRAR");
+    let here_label = tr(lang, "Extract Here (RustyRAR)");
+    let folder_label = tr(lang, "Extract to Folder (RustyRAR)");
 
     if !enable {
         let _ = hkcu.delete_subkey_all(r"Software\Classes\*\shell\RustyRAR.Compress");
@@ -63,7 +70,7 @@ pub fn set_enabled(enable: bool) -> Result<ContextMenuStatus, String> {
         .create_subkey(r"Software\Classes\*\shell\RustyRAR.Compress")
         .map_err(|e| format!("registry write error: {e}"))?;
     compress_file
-        .set_value("", &"Compress with RustyRAR")
+        .set_value("", &compress_label)
         .map_err(|e| e.to_string())?;
     compress_file
         .set_value("Icon", &icon_val)
@@ -79,7 +86,7 @@ pub fn set_enabled(enable: bool) -> Result<ContextMenuStatus, String> {
         .create_subkey(r"Software\Classes\Directory\shell\RustyRAR.Compress")
         .map_err(|e| e.to_string())?;
     compress_dir
-        .set_value("", &"Compress with RustyRAR")
+        .set_value("", &compress_label)
         .map_err(|e| e.to_string())?;
     compress_dir
         .set_value("Icon", &icon_val)
@@ -112,7 +119,7 @@ pub fn set_enabled(enable: bool) -> Result<ContextMenuStatus, String> {
         .create_subkey(r"Software\Classes\Applications\rustyrar-desktop.exe\shell\RustyRAR.ExtractHere")
         .map_err(|e| e.to_string())?;
     app_here
-        .set_value("", &"Extract Here (RustyRAR)")
+        .set_value("", &here_label)
         .map_err(|e| e.to_string())?;
     app_here
         .set_value("Icon", &icon_val)
@@ -127,7 +134,7 @@ pub fn set_enabled(enable: bool) -> Result<ContextMenuStatus, String> {
         .create_subkey(r"Software\Classes\Applications\rustyrar-desktop.exe\shell\RustyRAR.ExtractFolder")
         .map_err(|e| e.to_string())?;
     app_folder
-        .set_value("", &"Extract to Folder (RustyRAR)")
+        .set_value("", &folder_label)
         .map_err(|e| e.to_string())?;
     app_folder
         .set_value("Icon", &icon_val)
@@ -150,7 +157,7 @@ pub fn set_enabled(enable: bool) -> Result<ContextMenuStatus, String> {
             format!(r"Software\Classes\SystemFileAssociations\{ext}\shell\RustyRAR.Open");
         let (k_open, _) = hkcu.create_subkey(&base_open).map_err(|e| e.to_string())?;
         k_open
-            .set_value("", &"Open with RustyRAR")
+            .set_value("", &open_label)
             .map_err(|e| e.to_string())?;
         k_open
             .set_value("Icon", &icon_val)
@@ -166,7 +173,7 @@ pub fn set_enabled(enable: bool) -> Result<ContextMenuStatus, String> {
             format!(r"Software\Classes\SystemFileAssociations\{ext}\shell\RustyRAR.ExtractHere");
         let (k_here, _) = hkcu.create_subkey(&base_here).map_err(|e| e.to_string())?;
         k_here
-            .set_value("", &"Extract Here (RustyRAR)")
+            .set_value("", &here_label)
             .map_err(|e| e.to_string())?;
         k_here
             .set_value("Icon", &icon_val)
@@ -182,7 +189,7 @@ pub fn set_enabled(enable: bool) -> Result<ContextMenuStatus, String> {
             format!(r"Software\Classes\SystemFileAssociations\{ext}\shell\RustyRAR.ExtractFolder");
         let (k_folder, _) = hkcu.create_subkey(&base_folder).map_err(|e| e.to_string())?;
         k_folder
-            .set_value("", &"Extract to Folder (RustyRAR)")
+            .set_value("", &folder_label)
             .map_err(|e| e.to_string())?;
         k_folder
             .set_value("Icon", &icon_val)
@@ -208,6 +215,6 @@ pub fn status() -> ContextMenuStatus {
 }
 
 #[cfg(not(windows))]
-pub fn set_enabled(_enable: bool) -> Result<ContextMenuStatus, String> {
-    Err("Windows Explorer context menu integration is available only on Windows.".to_owned())
+pub fn set_enabled(_enable: bool, lang: Language) -> Result<ContextMenuStatus, String> {
+    Err(tr(lang, "Windows Explorer context menu is available only on Windows.").to_owned())
 }
