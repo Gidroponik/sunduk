@@ -11,6 +11,16 @@ Unicode True
   !define OUT_FILE "..\target\release\RustyRAR-v${APP_VERSION}-windows-x64-setup.exe"
 !endif
 
+; GNU-toolchain builds can import libwinpthread-1.dll, which Windows does not ship.
+; When either binary needs it, bundle it; makensis then fails if the DLL is missing.
+!ifndef WINPTHREAD_DLL
+  !define WINPTHREAD_DLL "..\target\release\libwinpthread-1.dll"
+!endif
+!system 'findstr /M /L /C:"libwinpthread-1.dll" "..\target\release\rustyrar-desktop.exe" "..\target\release\rustyrar.exe"' WINPTHREAD_CHECK
+!if ${WINPTHREAD_CHECK} == 0
+  !define BUNDLE_WINPTHREAD
+!endif
+
 !define APP_NAME "RustyRAR"
 !define APP_PUBLISHER "Sujalx7"
 !define APP_URL "https://github.com/Sujalx77/Rustyrar"
@@ -50,6 +60,9 @@ Section "!${APP_NAME} (Core Application)" SecCore
   SetOutPath "$INSTDIR"
   File "..\target\release\rustyrar-desktop.exe"
   File "..\target\release\rustyrar.exe"
+  !ifdef BUNDLE_WINPTHREAD
+    File "/oname=libwinpthread-1.dll" "${WINPTHREAD_DLL}"
+  !endif
   File "..\README.md"
 
   SetOutPath "$INSTDIR\scripts"
@@ -112,6 +125,7 @@ Section "Uninstall"
 
   Delete "$INSTDIR\rustyrar-desktop.exe"
   Delete "$INSTDIR\rustyrar.exe"
+  Delete "$INSTDIR\libwinpthread-1.dll"
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\Uninstall.exe"
   Delete "$INSTDIR\scripts\install-context-menu.ps1"
