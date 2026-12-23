@@ -216,7 +216,7 @@ impl RustyRarApp {
             .or_else(|| Self::detect_rar_exe().map(|p| p.to_string_lossy().into_owned()))
             .unwrap_or_default();
         let mut app = Self {
-            theme: ThemeMode::Dark,
+            theme: Self::load_theme(),
             language: Self::load_language(),
             mode: mode.clone(),
             logo_tex,
@@ -433,6 +433,21 @@ impl RustyRarApp {
 
     fn save_language(lang: Language) {
         Self::save_setting("language", serde_json::json!(lang.code()));
+    }
+
+    fn load_theme() -> ThemeMode {
+        match Self::load_settings().get("theme").and_then(|s| s.as_str()) {
+            Some("light") => ThemeMode::Light,
+            _ => ThemeMode::Dark,
+        }
+    }
+
+    fn save_theme(theme: ThemeMode) {
+        let code = match theme {
+            ThemeMode::Dark => "dark",
+            ThemeMode::Light => "light",
+        };
+        Self::save_setting("theme", serde_json::json!(code));
     }
 
     fn detect_rar_exe() -> Option<PathBuf> {
@@ -902,10 +917,12 @@ impl RustyRarApp {
                         ui.separator();
                         if ui.selectable_label(self.theme == ThemeMode::Light, i18n::tr(self.language, "Light Theme (Classic WinRAR)")).clicked() {
                             self.theme = ThemeMode::Light;
+                            Self::save_theme(self.theme);
                             ui.close_menu();
                         }
                         if ui.selectable_label(self.theme == ThemeMode::Dark, i18n::tr(self.language, "Dark Theme")).clicked() {
                             self.theme = ThemeMode::Dark;
+                            Self::save_theme(self.theme);
                             ui.close_menu();
                         }
                         ui.separator();
@@ -1341,11 +1358,15 @@ impl RustyRarApp {
                 .resizable(false)
                 .default_width(440.0)
                 .show(ctx, |ui| {
+                    let theme_before = self.theme;
                     ui.horizontal(|ui| {
                         ui.label(i18n::tr(self.language, "Color theme:"));
                         ui.selectable_value(&mut self.theme, ThemeMode::Dark, i18n::tr(self.language, "Dark"));
                         ui.selectable_value(&mut self.theme, ThemeMode::Light, i18n::tr(self.language, "Light"));
                     });
+                    if self.theme != theme_before {
+                        Self::save_theme(self.theme);
+                    }
                     ui.horizontal(|ui| {
                         ui.label(i18n::tr(self.language, "Language:"));
                         let mut chosen = self.language;
