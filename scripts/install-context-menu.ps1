@@ -26,6 +26,7 @@ if ([string]::IsNullOrWhiteSpace($ExecutablePath) -or -not (Test-Path -LiteralPa
 
 $hkcu = [Microsoft.Win32.Registry]::CurrentUser
 $icon = "$ExecutablePath,0"
+$extensions = @(".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".zst")
 
 function Set-ShellCommand([string]$subKey, [string]$label, [string]$cmd) {
     $key = $hkcu.CreateSubKey($subKey, $true)
@@ -36,6 +37,34 @@ function Set-ShellCommand([string]$subKey, [string]$label, [string]$cmd) {
     $cmdKey = $hkcu.CreateSubKey("$subKey\command", $true)
     $cmdKey.SetValue("", $cmd)
     $cmdKey.Dispose()
+}
+
+# Menu item inside a submenu: Explorer reads the label from MUIVerb.
+function Set-SubMenuItem([string]$subKey, [string]$label, [string]$cmd) {
+    $key = $hkcu.CreateSubKey($subKey, $true)
+    $key.SetValue("MUIVerb", $label)
+    $key.SetValue("Icon", $icon)
+    $key.Dispose()
+
+    $cmdKey = $hkcu.CreateSubKey("$subKey\command", $true)
+    $cmdKey.SetValue("", $cmd)
+    $cmdKey.Dispose()
+}
+
+# Remove the flat entries that versions before the submenu wrote.
+$legacyKeys = @(
+    "Software\Classes\*\shell\RustyRAR.Compress",
+    "Software\Classes\Directory\shell\RustyRAR.Compress",
+    "Software\Classes\Applications\rustyrar-desktop.exe\shell\RustyRAR.ExtractHere",
+    "Software\Classes\Applications\rustyrar-desktop.exe\shell\RustyRAR.ExtractFolder"
+)
+foreach ($ext in $extensions) {
+    $legacyKeys += "Software\Classes\SystemFileAssociations\$ext\shell\RustyRAR.Open"
+    $legacyKeys += "Software\Classes\SystemFileAssociations\$ext\shell\RustyRAR.ExtractHere"
+    $legacyKeys += "Software\Classes\SystemFileAssociations\$ext\shell\RustyRAR.ExtractFolder"
+}
+foreach ($k in $legacyKeys) {
+    $hkcu.DeleteSubKeyTree($k, $false)
 }
 
 Set-ShellCommand "Software\Classes\*\shell\RustyRAR.Compress" "Compress with RustyRAR" "`"$ExecutablePath`" create `"%1.zip`" `"%1`""
@@ -51,16 +80,22 @@ $appIcon.Dispose()
 $appCmd = $hkcu.CreateSubKey("Software\Classes\Applications\rustyrar-desktop.exe\shell\open\command", $true)
 $appCmd.SetValue("", "`"$ExecutablePath`" `"%1`"")
 $appCmd.Dispose()
-Set-ShellCommand "Software\Classes\Applications\rustyrar-desktop.exe\shell\RustyRAR.ExtractHere" "Extract Here (RustyRAR)" "`"$ExecutablePath`" extract --here `"%1`""
-Set-ShellCommand "Software\Classes\Applications\rustyrar-desktop.exe\shell\RustyRAR.ExtractFolder" "Extract to Folder (RustyRAR)" "`"$ExecutablePath`" extract --to-folder `"%1`""
 $supKey = $hkcu.CreateSubKey("Software\Classes\Applications\rustyrar-desktop.exe\SupportedTypes", $true)
 
-foreach ($ext in @(".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".zst")) {
+# One "RustyRAR" submenu per extension, instead of three flat entries.
+foreach ($ext in $extensions) {
     $supKey.SetValue($ext, "")
-    Set-ShellCommand "Software\Classes\SystemFileAssociations\$ext\shell\RustyRAR.Open" "Open with RustyRAR" "`"$ExecutablePath`" `"%1`""
-    Set-ShellCommand "Software\Classes\SystemFileAssociations\$ext\shell\RustyRAR.ExtractHere" "Extract Here (RustyRAR)" "`"$ExecutablePath`" extract --here `"%1`""
-    Set-ShellCommand "Software\Classes\SystemFileAssociations\$ext\shell\RustyRAR.ExtractFolder" "Extract to Folder (RustyRAR)" "`"$ExecutablePath`" extract --to-folder `"%1`""
+    $menuKey = "Software\Classes\SystemFileAssociations\$ext\shell\RustyRAR"
+    $menu = $hkcu.CreateSubKey($menuKey, $true)
+    $menu.SetValue("MUIVerb", "RustyRAR")
+    $menu.SetValue("Icon", $icon)
+    $menu.SetValue("SubCommands", "")
+    $menu.Dispose()
+
+    Set-SubMenuItem "$menuKey\shell\open" "Open with RustyRAR" "`"$ExecutablePath`" `"%1`""
+    Set-SubMenuItem "$menuKey\shell\extract_here" "Extract Here" "`"$ExecutablePath`" extract --here `"%1`""
+    Set-SubMenuItem "$menuKey\shell\extract_folder" "Extract to Folder" "`"$ExecutablePath`" extract --to-folder `"%1`""
 }
 $supKey.Dispose()
 
-Write-Host "Registered RustyRAR per-user Explorer context menus & Open With (HKCU) using $ExecutablePath"
+Write-Host "Registered the RustyRAR submenu and Open With entries under HKCU using $ExecutablePath"

@@ -8,6 +8,9 @@ $subKeys = @(
 )
 
 foreach ($ext in @(".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".zst")) {
+    # Current layout: one "RustyRAR" submenu per extension
+    $subKeys += "Software\Classes\SystemFileAssociations\$ext\shell\RustyRAR"
+    # Older layout: three flat entries per extension
     $subKeys += "Software\Classes\SystemFileAssociations\$ext\shell\RustyRAR.Open"
     $subKeys += "Software\Classes\SystemFileAssociations\$ext\shell\RustyRAR.ExtractHere"
     $subKeys += "Software\Classes\SystemFileAssociations\$ext\shell\RustyRAR.ExtractFolder"
