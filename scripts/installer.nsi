@@ -93,7 +93,7 @@ SectionEnd
 
 LangString DESC_SecCore ${LANG_ENGLISH} "Installs RustyRAR Desktop and CLI to your user Programs folder and adds RustyRAR to the Start Menu."
 LangString DESC_SecDesktop ${LANG_ENGLISH} "Creates a Desktop shortcut for quick access."
-LangString DESC_SecContext ${LANG_ENGLISH} "Adds 'Compress with RustyRAR', 'Extract Here', and 'Extract to Folder' to Windows Explorer right-click menus."
+  LangString DESC_SecContext ${LANG_ENGLISH} "Adds a 'RustyRAR' submenu to Windows Explorer right-click menus."
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} $(DESC_SecCore)
