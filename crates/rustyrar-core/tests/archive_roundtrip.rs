@@ -297,6 +297,47 @@ fn cooperative_cancel_aborts_cleanly() {
 }
 
 #[test]
+fn cancel_while_running_is_reported_as_cancelled() {
+    let tmp = TempDir::new().unwrap();
+    let input = tmp.path().join("data.bin");
+    fs::write(&input, vec![7u8; 256 * 1024]).unwrap();
+
+    for format in [
+        ArchiveFormat::Zip,
+        ArchiveFormat::SevenZ,
+        ArchiveFormat::Tar,
+        ArchiveFormat::TarGz,
+        ArchiveFormat::TarZst,
+        ArchiveFormat::Gz,
+        ArchiveFormat::Zst,
+    ] {
+        let cancel = CancelToken::new();
+        let trigger = cancel.clone();
+        // Cancels once the only file has been started, so nothing but its reader can notice.
+        let tracker = ProgressTracker::new("create", 0, 0, move |ev| {
+            if !ev.current_file.is_empty() {
+                trigger.cancel();
+            }
+        });
+        // Progress is reported at most every 60 ms, counted from the creation of the tracker.
+        std::thread::sleep(std::time::Duration::from_millis(80));
+        let res = create_archive(
+            &CreateOptions {
+                inputs: vec![input.clone()],
+                output_path: tmp.path().join(format!("out.{}", format.extension())),
+                format,
+                level: CompressionLevel::Normal,
+                password: None,
+                threads: 2,
+            },
+            &tracker,
+            &cancel,
+        );
+        assert!(matches!(res, Err(RustyRarError::Cancelled)), "{format:?}: {res:?}");
+    }
+}
+
+#[test]
 fn pause_resume_and_eta_snapshot_work() {
     let cancel = CancelToken::new();
     let tracker = ProgressTracker::new("extract", 2, 1024 * 1024 * 10, |_| {});
