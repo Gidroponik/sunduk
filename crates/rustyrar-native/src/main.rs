@@ -151,6 +151,13 @@ struct SharedState {
     status: String,
     current_file: String,
     progress_pct: f32,
+    files_done: u64,
+    files_total: u64,
+    bytes_done: u64,
+    bytes_total: u64,
+    speed_mb_s: f64,
+    eta_ms: Option<u64>,
+    elapsed_ms: u64,
     result: Option<OpResult>,
     done: bool,
     had_error: bool,
@@ -193,6 +200,8 @@ struct RustyRarApp {
     // Background job state
     cancel: CancelToken,
     shared: Arc<Mutex<SharedState>>,
+    /// Set when a quick window shows a success, so it can close by itself.
+    quick_close_at: Option<std::time::Instant>,
 }
 
 impl RustyRarApp {
@@ -248,10 +257,18 @@ impl RustyRarApp {
                 status: String::new(),
                 current_file: String::new(),
                 progress_pct: 0.0,
+                files_done: 0,
+                files_total: 0,
+                bytes_done: 0,
+                bytes_total: 0,
+                speed_mb_s: 0.0,
+                eta_ms: None,
+                elapsed_ms: 0,
                 result: None,
                 done: false,
                 had_error: false,
             })),
+            quick_close_at: None,
         };
 
         match mode {
@@ -312,6 +329,13 @@ impl RustyRarApp {
         ProgressTracker::new(op, 0, 0, move |ev| {
             if let Ok(mut s) = shared.lock() {
                 s.progress_pct = ev.percent as f32;
+                s.files_done = ev.files_done;
+                s.files_total = ev.files_total;
+                s.bytes_done = ev.bytes_done;
+                s.bytes_total = ev.bytes_total;
+                s.speed_mb_s = ev.speed_mb_s;
+                s.eta_ms = ev.eta_ms;
+                s.elapsed_ms = ev.elapsed_ms;
                 s.current_file = ev.current_file;
             }
         })
@@ -325,6 +349,7 @@ impl RustyRarApp {
         overwrite: bool,
     ) {
         self.cancel = CancelToken::new();
+        self.quick_close_at = None;
         let cancel = self.cancel.clone();
         let shared = self.shared.clone();
         let password = (!self.archive_password.is_empty()).then(|| self.archive_password.clone());
@@ -335,6 +360,13 @@ impl RustyRarApp {
             s.done = false;
             s.had_error = false;
             s.progress_pct = 0.0;
+            s.files_done = 0;
+            s.files_total = 0;
+            s.bytes_done = 0;
+            s.bytes_total = 0;
+            s.speed_mb_s = 0.0;
+            s.eta_ms = None;
+            s.elapsed_ms = 0;
             s.current_file.clear();
             let name = archive_path.file_name().unwrap_or_default().to_string_lossy().into_owned();
             s.status = i18n::trf(lang, "Extracting {}...", &[&name]);
@@ -561,6 +593,7 @@ impl RustyRarApp {
         password: Option<String>,
     ) {
         self.cancel = CancelToken::new();
+        self.quick_close_at = None;
         let cancel = self.cancel.clone();
         let shared = self.shared.clone();
         let rar_exe = (!self.rar_exe_path.trim().is_empty())
@@ -572,6 +605,13 @@ impl RustyRarApp {
             s.done = false;
             s.had_error = false;
             s.progress_pct = 0.0;
+            s.files_done = 0;
+            s.files_total = 0;
+            s.bytes_done = 0;
+            s.bytes_total = 0;
+            s.speed_mb_s = 0.0;
+            s.eta_ms = None;
+            s.elapsed_ms = 0;
             s.current_file.clear();
             let name = output_path.file_name().unwrap_or_default().to_string_lossy().into_owned();
             s.status = i18n::trf(lang, "Creating {}...", &[&name]);
@@ -629,6 +669,7 @@ impl RustyRarApp {
 
     fn start_test(&mut self, archive_path: PathBuf) {
         self.cancel = CancelToken::new();
+        self.quick_close_at = None;
         let cancel = self.cancel.clone();
         let shared = self.shared.clone();
         let password = (!self.archive_password.is_empty()).then(|| self.archive_password.clone());
@@ -636,6 +677,13 @@ impl RustyRarApp {
             let mut s = shared.lock().unwrap();
             s.busy = true;
             s.progress_pct = 0.0;
+            s.files_done = 0;
+            s.files_total = 0;
+            s.bytes_done = 0;
+            s.bytes_total = 0;
+            s.speed_mb_s = 0.0;
+            s.eta_ms = None;
+            s.elapsed_ms = 0;
             s.current_file.clear();
             s.status = i18n::tr(self.language, "Testing archive integrity...").to_owned();
         }
@@ -725,19 +773,82 @@ impl RustyRarApp {
         }
     }
 
+    /// Seconds a quick window stays open after a success before it closes.
+    const QUICK_AUTO_CLOSE_SECS: u64 = 3;
+
     fn draw_quick_mode(&mut self, ctx: &egui::Context) {
-        let (busy, status, done, had_error, pct, cur_file) = {
+        let (
+            busy,
+            status,
+            done,
+            had_error,
+            pct,
+            cur_file,
+            files_done,
+            files_total,
+            bytes_done,
+            bytes_total,
+            speed,
+            eta_ms,
+            elapsed_ms,
+            output,
+        ) = {
             let s = self.shared.lock().unwrap();
-            (s.busy, s.status.clone(), s.done, s.had_error, s.progress_pct, s.current_file.clone())
+            let output = s.result.as_ref().and_then(|r| match r {
+                OpResult::Extract(Ok(sum)) | OpResult::Create(Ok(sum)) => {
+                    Some(sum.output_path.clone())
+                }
+                _ => None,
+            });
+            (
+                s.busy,
+                s.status.clone(),
+                s.done,
+                s.had_error,
+                s.progress_pct,
+                s.current_file.clone(),
+                s.files_done,
+                s.files_total,
+                s.bytes_done,
+                s.bytes_total,
+                s.speed_mb_s,
+                s.eta_ms,
+                s.elapsed_ms,
+                output,
+            )
         };
+        let lang = self.language;
+        let is_quick = matches!(
+            self.mode,
+            LaunchMode::QuickExtract { .. } | LaunchMode::QuickCreate { .. }
+        );
+
+        // Close a quick window by itself after a success. On an error or a cancel
+        // the window stays open, so the message can be read.
+        let mut closes_in: Option<u64> = None;
+        if is_quick && done && !had_error {
+            let started = *self
+                .quick_close_at
+                .get_or_insert_with(std::time::Instant::now);
+            let left = std::time::Duration::from_secs(Self::QUICK_AUTO_CLOSE_SECS)
+                .saturating_sub(started.elapsed());
+            if left.is_zero() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                return;
+            }
+            closes_in = Some(left.as_secs() + 1);
+        } else {
+            self.quick_close_at = None;
+        }
+
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(14.0);
                 ui.heading(
                     RichText::new(if matches!(self.mode, LaunchMode::QuickCreate { .. }) {
-                        i18n::tr(self.language, "RustyRAR — Creating Archive")
+                        i18n::tr(lang, "RustyRAR — Creating Archive")
                     } else {
-                        i18n::tr(self.language, "RustyRAR — Extracting")
+                        i18n::tr(lang, "RustyRAR — Extracting")
                     })
                     .size(18.0)
                     .strong(),
@@ -748,30 +859,91 @@ impl RustyRarApp {
                 } else {
                     Color32::GRAY
                 }));
-                ui.add_space(12.0);
+                ui.add_space(10.0);
                 let frac = (pct / 100.0).clamp(0.0, 1.0);
                 ui.add(
                     egui::ProgressBar::new(if done && !had_error { 1.0 } else { frac })
-                        .desired_width(400.0)
+                        .desired_width(420.0)
                         .fill(ACCENT),
                 );
                 ui.label(RichText::new(format!("{:.0}%", frac * 100.0)).monospace());
-                if !cur_file.is_empty() && busy {
-                    ui.add_space(4.0);
-                    ui.label(RichText::new(cur_file).small().weak());
-                }
-                ui.add_space(14.0);
                 if busy {
-                    if ui.button(i18n::tr(self.language, "Cancel")).clicked() {
+                    if files_total > 0 {
+                        ui.label(
+                            RichText::new(i18n::trf(
+                                lang,
+                                "Files: {} / {}",
+                                &[&files_done.to_string(), &files_total.to_string()],
+                            ))
+                            .small()
+                            .monospace(),
+                        );
+                    }
+                    if bytes_total > 0 {
+                        ui.label(
+                            RichText::new(i18n::trf(
+                                lang,
+                                "Size: {} / {}",
+                                &[&fmt_bytes(bytes_done), &fmt_bytes(bytes_total)],
+                            ))
+                            .small()
+                            .monospace(),
+                        );
+                    }
+                    let mut parts: Vec<String> = Vec::new();
+                    if speed > 0.0 {
+                        parts.push(i18n::trf(lang, "Speed: {} MB/s", &[&format!("{speed:.1}")]));
+                    }
+                    if let Some(eta) = eta_ms {
+                        parts.push(i18n::trf(
+                            lang,
+                            "ETA: {}s",
+                            &[&format!("{:.0}", eta as f64 / 1000.0)],
+                        ));
+                    }
+                    if elapsed_ms > 0 {
+                        parts.push(i18n::trf(
+                            lang,
+                            "Elapsed: {}s",
+                            &[&format!("{:.1}", elapsed_ms as f64 / 1000.0)],
+                        ));
+                    }
+                    if !parts.is_empty() {
+                        ui.label(RichText::new(parts.join("  ·  ")).small().monospace());
+                    }
+                    if !cur_file.is_empty() {
+                        ui.label(RichText::new(cur_file).small().weak());
+                    }
+                } else if let Some(out) = output {
+                    ui.add_space(2.0);
+                    ui.label(
+                        RichText::new(i18n::trf(lang, "Output: {}", &[&out.display().to_string()]))
+                            .small()
+                            .weak(),
+                    );
+                }
+                ui.add_space(12.0);
+                if busy {
+                    if ui.button(i18n::tr(lang, "Cancel")).clicked() {
                         self.cancel.cancel();
                     }
-                } else if ui.button(i18n::tr(self.language, "Close")).clicked() {
+                } else if ui.button(i18n::tr(lang, "Close")).clicked() {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+                if let Some(left) = closes_in {
+                    ui.add_space(4.0);
+                    ui.label(
+                        RichText::new(i18n::trf(lang, "Closes in {}s", &[&left.to_string()]))
+                            .small()
+                            .weak(),
+                    );
                 }
             });
         });
         if busy {
             ctx.request_repaint_after(std::time::Duration::from_millis(60));
+        } else if closes_in.is_some() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
     }
 
@@ -1528,12 +1700,12 @@ fn main() -> eframe::Result<()> {
         .with_title(APP_TITLE)
         .with_app_id("dev.rustyrar.app")
         .with_inner_size(if is_quick {
-            [460.0, 175.0]
+            [500.0, 300.0]
         } else {
             [1040.0, 680.0]
         })
         .with_min_inner_size(if is_quick {
-            [400.0, 150.0]
+            [440.0, 240.0]
         } else {
             [720.0, 460.0]
         });
