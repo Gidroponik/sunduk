@@ -12,10 +12,12 @@ pub enum Language {
     Fr,
     Pt,
     Ru,
+    ZhHant,
+    ZhHans,
 }
 
 impl Language {
-    pub const ALL: [Language; 7] = [
+    pub const ALL: [Language; 9] = [
         Language::En,
         Language::Es,
         Language::Tr,
@@ -23,6 +25,8 @@ impl Language {
         Language::Fr,
         Language::Pt,
         Language::Ru,
+        Language::ZhHant,
+        Language::ZhHans,
     ];
 
     /// Stable code stored in `native_settings.json`.
@@ -35,6 +39,8 @@ impl Language {
             Language::Fr => "fr",
             Language::Pt => "pt",
             Language::Ru => "ru",
+            Language::ZhHant => "zh-hant",
+            Language::ZhHans => "zh-hans",
         }
     }
 
@@ -48,12 +54,28 @@ impl Language {
             Language::Fr => "Français",
             Language::Pt => "Português",
             Language::Ru => "Русский",
+            Language::ZhHant => "繁體中文",
+            Language::ZhHans => "简体中文",
         }
     }
 
     pub fn from_code(code: &str) -> Option<Self> {
-        let code = code.trim().to_ascii_lowercase();
-        let base = code.split(['-', '_']).next().unwrap_or("");
+        let code = code.trim().to_ascii_lowercase().replace('_', "-");
+        if code.starts_with("zh-hant")
+            || code.starts_with("zh-tw")
+            || code.starts_with("zh-hk")
+            || code.starts_with("zh-mo")
+        {
+            return Some(Language::ZhHant);
+        }
+        if code.starts_with("zh-hans")
+            || code.starts_with("zh-cn")
+            || code.starts_with("zh-sg")
+            || code == "zh"
+        {
+            return Some(Language::ZhHans);
+        }
+        let base = code.split('-').next().unwrap_or("");
         Self::ALL.into_iter().find(|l| l.code() == base)
     }
 
@@ -85,8 +107,15 @@ fn windows_ui_language() -> Option<&'static str> {
         fn GetUserDefaultUILanguage() -> u16;
     }
     // Low 10 bits of a Windows LANGID are the primary language id.
-    let langid = unsafe { GetUserDefaultUILanguage() } & 0x03FF;
+    // Bits 10..16 are the sublanguage id: it tells Traditional from Simplified Chinese.
+    let raw = unsafe { GetUserDefaultUILanguage() };
+    let langid = raw & 0x03FF;
+    let sublang = (raw >> 10) & 0x3F;
     Some(match langid {
+        0x04 => match sublang {
+            0x01 | 0x03 | 0x05 => "zh-hant",
+            _ => "zh-hans",
+        },
         0x0A => "es",
         0x1F => "tr",
         0x07 => "de",
@@ -110,6 +139,8 @@ pub fn tr<'a>(lang: Language, key: &'a str) -> &'a str {
         Language::Fr => FR,
         Language::Pt => PT,
         Language::Ru => RU,
+        Language::ZhHant => ZH_HANT,
+        Language::ZhHans => ZH_HANS,
     };
     match table.iter().find(|(en, _)| *en == key) {
         Some((_, translated)) => translated,
@@ -912,6 +943,266 @@ static RU: &[(&str, &str)] = &[
     ("OK", "ОК"),
 ];
 
+static ZH_HANT: &[(&str, &str)] = &[
+    ("File", "檔案"),
+    ("Commands", "命令"),
+    ("Tools", "工具"),
+    ("Options", "選項"),
+    ("Help", "說明"),
+    ("Open Archive...", "開啟壓縮檔..."),
+    ("Create Archive...", "建立壓縮檔..."),
+    ("Exit", "結束"),
+    ("Extract Here", "解壓縮至此"),
+    ("Extract to Folder", "解壓縮至資料夾"),
+    ("Smart Extract (BandiZip-style)", "智慧解壓縮（BandiZip 風格）"),
+    ("Extract To...", "解壓縮至..."),
+    ("Test Archive", "測試壓縮檔"),
+    ("Clear Current View", "清除目前檢視"),
+    ("Settings...", "設定..."),
+    ("Light Theme (Classic WinRAR)", "淺色主題（經典 WinRAR）"),
+    ("Dark Theme", "深色主題"),
+    ("GitHub Repository", "GitHub 專案頁面"),
+    ("Add", "加入"),
+    ("Open", "開啟"),
+    ("Extract To", "解壓縮至"),
+    ("Smart", "智慧"),
+    ("Test", "測試"),
+    ("Find", "尋找"),
+    ("Info", "資訊"),
+    ("Settings", "設定"),
+    ("Settings*", "設定*"),
+    ("Here (single root item)", "至此（單一根項目）"),
+    ("New subfolder (multiple items)", "新子資料夾（多個項目）"),
+    ("Custom", "自訂"),
+    ("Smart Extract → {}", "智慧解壓縮 → {}"),
+    ("Type in the Filter box on the right to search entries.", "請在右側的篩選框中輸入以搜尋項目。"),
+    ("Drop an archive here or click Open...", "拖放壓縮檔至此，或點擊「開啟」..."),
+    ("Filter entries...", "篩選項目..."),
+    ("Total {} folders and {} files  •  {} unpacked ({} packed, {})", "共 {} 個資料夾、{} 個檔案  •  解壓後 {}（壓縮後 {}，{}）"),
+    ("RustyRAR v{} by Sujalx7", "RustyRAR v{} — Sujalx7"),
+    ("RustyRAR v{}  •  ZIP / RAR / 7Z / TAR / ZST  •  Zero WebView2", "RustyRAR v{}  •  ZIP / RAR / 7Z / TAR / ZST  •  無須 WebView2"),
+    ("Made by Sujal🌸", "由 Sujal 製作🌸"),
+    ("Name", "名稱"),
+    ("Size", "大小"),
+    ("Type", "類型"),
+    ("Packed", "壓縮後"),
+    ("Ratio", "壓縮率"),
+    ("Modified", "修改時間"),
+    ("Method", "方法"),
+    ("File folder", "資料夾"),
+    ("{} File", "{} 檔案"),
+    ("Drop an archive here to open", "將壓縮檔拖放至此以開啟"),
+    ("Supports ZIP, RAR (extract), 7Z, TAR, TAR.GZ, TAR.ZST, GZ, and ZST", "支援 ZIP、RAR（解壓）、7Z、TAR、TAR.GZ、TAR.ZST、GZ 與 ZST"),
+    ("Open Archive", "開啟壓縮檔"),
+    ("Create Archive", "建立壓縮檔"),
+    ("Add Files", "加入檔案"),
+    ("Add Folder", "加入資料夾"),
+    ("Clear", "清除"),
+    ("No files or folders selected.", "尚未選取任何檔案或資料夾。"),
+    ("Format:", "格式："),
+    ("Using external Rar.exe: {}", "使用外部 Rar.exe：{}"),
+    ("Creating .rar requires WinRAR's external Rar.exe.", "建立 .rar 需要 WinRAR 的外部 Rar.exe。"),
+    ("Configure in Settings", "前往設定"),
+    ("Compression:", "壓縮等級："),
+    ("Store", "僅儲存"),
+    ("Fast", "快速"),
+    ("Normal", "一般"),
+    ("Max", "最高"),
+    ("Password (optional):", "密碼（選填）："),
+    ("Select Folder to Compress", "選取要壓縮的資料夾"),
+    ("Select Extract Folder", "選取解壓縮資料夾"),
+    ("Color theme:", "色彩主題："),
+    ("Dark", "深色"),
+    ("Light", "淺色"),
+    ("Language:", "語言："),
+    ("External RAR Encoder (optional, Total Commander style)", "外部 RAR 編碼器（選填，Total Commander 風格）"),
+    ("Point to WinRAR's Rar.exe to enable creating .rar archives without bundling proprietary code.", "指定 WinRAR 的 Rar.exe 即可建立 .rar 壓縮檔，無需內建專有程式碼。"),
+    ("Browse...", "瀏覽..."),
+    ("Auto-detect", "自動偵測"),
+    ("Found Rar.exe: {}", "找到 Rar.exe：{}"),
+    ("Rar.exe not found in default WinRAR paths or PATH.", "在預設 WinRAR 路徑或 PATH 中找不到 Rar.exe。"),
+    ("Status: Rar.exe found — creating .rar archives is enabled.", "狀態：已找到 Rar.exe — 已啟用建立 .rar 壓縮檔。"),
+    ("Status: Not configured (extracting .rar still works built-in).", "狀態：尚未設定（內建功能仍可解壓縮 .rar）。"),
+    ("Windows Explorer right-click menu (HKCU, no admin)", "Windows 檔案總管右鍵選單（HKCU，無需管理員權限）"),
+    ("Updates", "更新"),
+    ("Current: v{}", "目前版本：v{}"),
+    ("Check now", "立即檢查"),
+    ("Checking GitHub Releases...", "正在檢查 GitHub Releases..."),
+    ("New version v{} available!", "有新版本 v{} 可用！"),
+    ("Download & Install Update", "下載並安裝更新"),
+    ("You are on the latest version.", "目前已是最新版本。"),
+    ("About RustyRAR by Sujalx7 —", "關於 RustyRAR（Sujalx7）—"),
+    ("Operation cancelled", "操作已取消"),
+    ("Cancel", "取消"),
+    ("Close", "關閉"),
+    ("Files: {} / {}", "檔案：{} / {}"),
+    ("Size: {} / {}", "大小：{} / {}"),
+    ("Speed: {} MB/s", "速度：{} MB/s"),
+    ("ETA: {}s", "預估剩餘：{} 秒"),
+    ("Elapsed: {}s", "已耗時：{} 秒"),
+    ("Output: {}", "輸出：{}"),
+    ("Closes in {}s", "{} 秒後關閉"),
+    ("RustyRAR — Creating Archive", "RustyRAR — 正在建立壓縮檔"),
+    ("RustyRAR — Extracting", "RustyRAR — 正在解壓縮"),
+    ("Opened {} ({} files)", "已開啟 {}（{} 個檔案）"),
+    ("Extracting {}...", "正在解壓縮 {}..."),
+    ("Extracted {} files ({}) in {}s", "已解壓縮 {} 個檔案（{}），耗時 {} 秒"),
+    ("Creating {}...", "正在建立 {}..."),
+    ("Created {} ({} files, {}) in {}s", "已建立 {}（{} 個檔案，{}），耗時 {} 秒"),
+    ("Testing archive integrity...", "正在測試壓縮檔完整性..."),
+    ("Created {} ({})", "已建立 {}（{}）"),
+    ("Integrity OK: {} files verified ({})", "完整性正常：已驗證 {} 個檔案（{}）"),
+    ("Save Archive — RustyRAR", "儲存壓縮檔 — RustyRAR"),
+    ("Open Archive — RustyRAR", "開啟壓縮檔 — RustyRAR"),
+    ("Select WinRAR Rar.exe", "選取 WinRAR 的 Rar.exe"),
+    ("Select Files to Compress", "選取要壓縮的檔案"),
+    ("Supported Archives", "支援的壓縮檔"),
+    ("All Files", "所有檔案"),
+    ("Archive", "壓縮檔"),
+    ("Archives", "壓縮檔"),
+    ("All files", "所有檔案"),
+    ("Compress with RustyRAR", "使用 RustyRAR 壓縮"),
+    ("Open with RustyRAR", "以 RustyRAR 開啟"),
+    ("Extract Here (RustyRAR)", "解壓縮至此 (RustyRAR)"),
+    ("Extract to Folder (RustyRAR)", "解壓縮至資料夾 (RustyRAR)"),
+    ("Windows Explorer context menu is available only on Windows.", "Windows 檔案總管右鍵選單僅適用於 Windows。"),
+    ("Password required", "需要密碼"),
+    ("Enter the password for {}", "請輸入 {} 的密碼"),
+    ("Incorrect password. Try again.", "密碼錯誤，請重試。"),
+    ("Show password", "顯示密碼"),
+    ("OK", "確定"),
+];
+
+static ZH_HANS: &[(&str, &str)] = &[
+    ("File", "文件"),
+    ("Commands", "命令"),
+    ("Tools", "工具"),
+    ("Options", "选项"),
+    ("Help", "帮助"),
+    ("Open Archive...", "打开压缩包..."),
+    ("Create Archive...", "创建压缩包..."),
+    ("Exit", "退出"),
+    ("Extract Here", "解压到当前位置"),
+    ("Extract to Folder", "解压到文件夹"),
+    ("Smart Extract (BandiZip-style)", "智能解压（BandiZip 风格）"),
+    ("Extract To...", "解压到..."),
+    ("Test Archive", "测试压缩包"),
+    ("Clear Current View", "清空当前视图"),
+    ("Settings...", "设置..."),
+    ("Light Theme (Classic WinRAR)", "浅色主题（经典 WinRAR）"),
+    ("Dark Theme", "深色主题"),
+    ("GitHub Repository", "GitHub 仓库"),
+    ("Add", "添加"),
+    ("Open", "打开"),
+    ("Extract To", "解压到"),
+    ("Smart", "智能"),
+    ("Test", "测试"),
+    ("Find", "查找"),
+    ("Info", "信息"),
+    ("Settings", "设置"),
+    ("Settings*", "设置*"),
+    ("Here (single root item)", "当前位置（单个根项）"),
+    ("New subfolder (multiple items)", "新建子文件夹（多个项目）"),
+    ("Custom", "自定义"),
+    ("Smart Extract → {}", "智能解压 → {}"),
+    ("Type in the Filter box on the right to search entries.", "在右侧筛选框中输入以搜索条目。"),
+    ("Drop an archive here or click Open...", "拖放压缩包至此，或点击“打开”..."),
+    ("Filter entries...", "筛选条目..."),
+    ("Total {} folders and {} files  •  {} unpacked ({} packed, {})", "共 {} 个文件夹、{} 个文件  •  解压后 {}（压缩后 {}，{}）"),
+    ("RustyRAR v{} by Sujalx7", "RustyRAR v{} — Sujalx7"),
+    ("RustyRAR v{}  •  ZIP / RAR / 7Z / TAR / ZST  •  Zero WebView2", "RustyRAR v{}  •  ZIP / RAR / 7Z / TAR / ZST  •  无需 WebView2"),
+    ("Made by Sujal🌸", "由 Sujal 制作🌸"),
+    ("Name", "名称"),
+    ("Size", "大小"),
+    ("Type", "类型"),
+    ("Packed", "压缩后"),
+    ("Ratio", "压缩率"),
+    ("Modified", "修改时间"),
+    ("Method", "方式"),
+    ("File folder", "文件夹"),
+    ("{} File", "{} 文件"),
+    ("Drop an archive here to open", "将压缩包拖放至此以打开"),
+    ("Supports ZIP, RAR (extract), 7Z, TAR, TAR.GZ, TAR.ZST, GZ, and ZST", "支持 ZIP、RAR（解压）、7Z、TAR、TAR.GZ、TAR.ZST、GZ 与 ZST"),
+    ("Open Archive", "打开压缩包"),
+    ("Create Archive", "创建压缩包"),
+    ("Add Files", "添加文件"),
+    ("Add Folder", "添加文件夹"),
+    ("Clear", "清空"),
+    ("No files or folders selected.", "未选择任何文件或文件夹。"),
+    ("Format:", "格式："),
+    ("Using external Rar.exe: {}", "使用外部 Rar.exe：{}"),
+    ("Creating .rar requires WinRAR's external Rar.exe.", "创建 .rar 需要 WinRAR 的外部 Rar.exe。"),
+    ("Configure in Settings", "前往设置"),
+    ("Compression:", "压缩级别："),
+    ("Store", "仅存储"),
+    ("Fast", "快速"),
+    ("Normal", "标准"),
+    ("Max", "最高"),
+    ("Password (optional):", "密码（可选）："),
+    ("Select Folder to Compress", "选择要压缩的文件夹"),
+    ("Select Extract Folder", "选择解压文件夹"),
+    ("Color theme:", "颜色主题："),
+    ("Dark", "深色"),
+    ("Light", "浅色"),
+    ("Language:", "语言："),
+    ("External RAR Encoder (optional, Total Commander style)", "外部 RAR 编码器（可选，Total Commander 风格）"),
+    ("Point to WinRAR's Rar.exe to enable creating .rar archives without bundling proprietary code.", "指定 WinRAR 的 Rar.exe 即可创建 .rar 压缩包，无需内置专有代码。"),
+    ("Browse...", "浏览..."),
+    ("Auto-detect", "自动检测"),
+    ("Found Rar.exe: {}", "找到 Rar.exe：{}"),
+    ("Rar.exe not found in default WinRAR paths or PATH.", "在默认 WinRAR 路径或 PATH 中未找到 Rar.exe。"),
+    ("Status: Rar.exe found — creating .rar archives is enabled.", "状态：已找到 Rar.exe — 已启用创建 .rar 压缩包。"),
+    ("Status: Not configured (extracting .rar still works built-in).", "状态：未配置（内置功能仍可解压 .rar）。"),
+    ("Windows Explorer right-click menu (HKCU, no admin)", "Windows 资源管理器右键菜单（HKCU，无需管理员权限）"),
+    ("Updates", "更新"),
+    ("Current: v{}", "当前版本：v{}"),
+    ("Check now", "立即检查"),
+    ("Checking GitHub Releases...", "正在检查 GitHub Releases..."),
+    ("New version v{} available!", "发现新版本 v{}！"),
+    ("Download & Install Update", "下载并安装更新"),
+    ("You are on the latest version.", "当前已是最新版本。"),
+    ("About RustyRAR by Sujalx7 —", "关于 RustyRAR（Sujalx7）—"),
+    ("Operation cancelled", "操作已取消"),
+    ("Cancel", "取消"),
+    ("Close", "关闭"),
+    ("Files: {} / {}", "文件：{} / {}"),
+    ("Size: {} / {}", "大小：{} / {}"),
+    ("Speed: {} MB/s", "速度：{} MB/s"),
+    ("ETA: {}s", "预计剩余：{} 秒"),
+    ("Elapsed: {}s", "已用时：{} 秒"),
+    ("Output: {}", "输出：{}"),
+    ("Closes in {}s", "{} 秒后关闭"),
+    ("RustyRAR — Creating Archive", "RustyRAR — 正在创建压缩包"),
+    ("RustyRAR — Extracting", "RustyRAR — 正在解压"),
+    ("Opened {} ({} files)", "已打开 {}（{} 个文件）"),
+    ("Extracting {}...", "正在解压 {}..."),
+    ("Extracted {} files ({}) in {}s", "已解压 {} 个文件（{}），耗时 {} 秒"),
+    ("Creating {}...", "正在创建 {}..."),
+    ("Created {} ({} files, {}) in {}s", "已创建 {}（{} 个文件，{}），耗时 {} 秒"),
+    ("Testing archive integrity...", "正在测试压缩包完整性..."),
+    ("Created {} ({})", "已创建 {}（{}）"),
+    ("Integrity OK: {} files verified ({})", "完整性正常：已验证 {} 个文件（{}）"),
+    ("Save Archive — RustyRAR", "保存压缩包 — RustyRAR"),
+    ("Open Archive — RustyRAR", "打开压缩包 — RustyRAR"),
+    ("Select WinRAR Rar.exe", "选择 WinRAR 的 Rar.exe"),
+    ("Select Files to Compress", "选择要压缩的文件"),
+    ("Supported Archives", "支持的压缩包"),
+    ("All Files", "所有文件"),
+    ("Archive", "压缩包"),
+    ("Archives", "压缩包"),
+    ("All files", "所有文件"),
+    ("Compress with RustyRAR", "使用 RustyRAR 压缩"),
+    ("Open with RustyRAR", "用 RustyRAR 打开"),
+    ("Extract Here (RustyRAR)", "解压到当前位置 (RustyRAR)"),
+    ("Extract to Folder (RustyRAR)", "解压到文件夹 (RustyRAR)"),
+    ("Windows Explorer context menu is available only on Windows.", "Windows 资源管理器右键菜单仅适用于 Windows。"),
+    ("Password required", "需要密码"),
+    ("Enter the password for {}", "请输入 {} 的密码"),
+    ("Incorrect password. Try again.", "密码错误，请重试。"),
+    ("Show password", "显示密码"),
+    ("OK", "确定"),
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -924,6 +1215,8 @@ mod tests {
             (Language::Fr, FR),
             (Language::Pt, PT),
             (Language::Ru, RU),
+            (Language::ZhHant, ZH_HANT),
+            (Language::ZhHans, ZH_HANS),
         ]
     }
 
@@ -986,6 +1279,11 @@ mod tests {
             assert_eq!(Language::from_code(lang.code()), Some(lang));
         }
         assert_eq!(Language::from_code("es_MX.UTF-8"), Some(Language::Es));
+        assert_eq!(Language::from_code("zh_TW.UTF-8"), Some(Language::ZhHant));
+        assert_eq!(Language::from_code("zh-HK"), Some(Language::ZhHant));
+        assert_eq!(Language::from_code("zh-Hant"), Some(Language::ZhHant));
+        assert_eq!(Language::from_code("zh-Hans-CN"), Some(Language::ZhHans));
+        assert_eq!(Language::from_code("zh_CN.UTF-8"), Some(Language::ZhHans));
         assert_eq!(Language::from_code("xx"), None);
     }
 }

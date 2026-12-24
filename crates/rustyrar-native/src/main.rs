@@ -77,6 +77,31 @@ fn setup_fonts(ctx: &egui::Context) {
             .or_default()
             .insert(0, "consola".into());
     }
+    // Chinese, Japanese and Korean glyphs, so a Chinese interface shows no empty boxes.
+    // Latin text still uses the fonts above, because these fonts are added last.
+    for path in [
+        "C:\\Windows\\Fonts\\Deng.ttf",
+        "C:\\Windows\\Fonts\\simhei.ttf",
+        "C:\\Windows\\Fonts\\msyh.ttc",
+        "C:\\Windows\\Fonts\\simsun.ttc",
+    ] {
+        if let Ok(bytes) = std::fs::read(path) {
+            fonts
+                .font_data
+                .insert("cjk".into(), FontData::from_owned(bytes));
+            fonts
+                .families
+                .entry(FontFamily::Proportional)
+                .or_default()
+                .push("cjk".into());
+            fonts
+                .families
+                .entry(FontFamily::Monospace)
+                .or_default()
+                .push("cjk".into());
+            break;
+        }
+    }
     ctx.set_fonts(fonts);
 }
 
