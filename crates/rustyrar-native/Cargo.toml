@@ -2,7 +2,7 @@
 
 [package]
 name = "rustyrar-native"
-version = "0.3.7"
+version = "0.3.8"
 edition = "2024"
 license = "MIT"
 authors = ["Sujalx7"]
