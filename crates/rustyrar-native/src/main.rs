@@ -14,7 +14,7 @@ use eframe::egui::{
 use rustyrar_core::{
     create_archive, extract_archive, list_archive, test_archive, ArchiveEntry, ArchiveFormat,
     ArchiveListing, CancelToken, CompressionLevel, CreateOptions, ExtractOptions, ExtractTarget,
-    OperationSummary, ProgressTracker, TestSummary,
+    OperationSummary, ProgressTracker, RustyRarError, TestSummary,
 };
 use i18n::Language;
 use std::path::PathBuf;
@@ -163,6 +163,38 @@ struct SharedState {
     had_error: bool,
 }
 
+/// What to run again once the user has typed the password.
+#[derive(Clone)]
+enum PasswordRetry {
+    Open(PathBuf),
+    Extract {
+        archive: PathBuf,
+        target: ExtractTarget,
+        entries: Vec<String>,
+        overwrite: bool,
+    },
+    Test(PathBuf),
+}
+
+struct PasswordPrompt {
+    retry: PasswordRetry,
+    wrong: bool,
+    input: String,
+    visible: bool,
+    focused: bool,
+}
+
+/// `Some(true)` for a wrong password, `Some(false)` for a missing one, `None` for other errors.
+fn password_issue(err: &str) -> Option<bool> {
+    if err == RustyRarError::InvalidPassword.to_string() {
+        Some(true)
+    } else if err == RustyRarError::PasswordRequired.to_string() {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 struct RustyRarApp {
     theme: ThemeMode,
     language: Language,
@@ -172,6 +204,8 @@ struct RustyRarApp {
     // Open archive state
     listing: Option<ArchiveListing>,
     archive_password: String,
+    last_op: Option<PasswordRetry>,
+    password_prompt: Option<PasswordPrompt>,
     filter: String,
     last_error: Option<String>,
     toast: Option<String>,
@@ -231,6 +265,8 @@ impl RustyRarApp {
             logo_tex,
             listing: None,
             archive_password: String::new(),
+            last_op: None,
+            password_prompt: None,
             filter: String::new(),
             last_error: None,
             toast: None,
@@ -307,6 +343,90 @@ impl RustyRarApp {
     }
 
     fn open_archive(&mut self, path: PathBuf) {
+        // A password typed for one archive must not be reused for the next one.
+        self.archive_password.clear();
+        self.password_prompt = None;
+        self.open_with_current_password(path);
+    }
+
+    /// Shows the error, or asks for the password if that is what went wrong.
+    fn handle_op_error(&mut self, err: String, retry: Option<PasswordRetry>) {
+        if let (Some(wrong), Some(retry)) = (password_issue(&err), retry) {
+            self.password_prompt = Some(PasswordPrompt {
+                retry,
+                wrong,
+                input: String::new(),
+                visible: false,
+                focused: false,
+            });
+            self.last_error = None;
+        } else {
+            self.last_error = Some(err);
+        }
+    }
+
+    fn submit_password(&mut self) {
+        let Some(prompt) = self.password_prompt.take() else {
+            return;
+        };
+        self.archive_password = prompt.input;
+        self.last_error = None;
+        match prompt.retry {
+            PasswordRetry::Open(path) => self.open_with_current_password(path),
+            PasswordRetry::Extract {
+                archive,
+                target,
+                entries,
+                overwrite,
+            } => self.start_extract(archive, target, entries, overwrite),
+            PasswordRetry::Test(path) => self.start_test(path),
+        }
+    }
+
+    /// Returns `Some(true)` when the password is accepted and `Some(false)` when cancelled.
+    fn password_form(ui: &mut egui::Ui, lang: Language, prompt: &mut PasswordPrompt) -> Option<bool> {
+        let (PasswordRetry::Open(path)
+        | PasswordRetry::Test(path)
+        | PasswordRetry::Extract { archive: path, .. }) = &prompt.retry;
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        ui.label(i18n::trf(lang, "Enter the password for {}", &[&name]));
+        if prompt.wrong {
+            ui.label(
+                RichText::new(i18n::tr(lang, "Incorrect password. Try again."))
+                    .color(Color32::from_rgb(248, 113, 113)),
+            );
+        }
+        ui.add_space(6.0);
+        let field = ui.add(
+            egui::TextEdit::singleline(&mut prompt.input)
+                .password(!prompt.visible)
+                .desired_width(320.0),
+        );
+        if !prompt.focused {
+            field.request_focus();
+            prompt.focused = true;
+        }
+        let mut submit = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        ui.checkbox(&mut prompt.visible, i18n::tr(lang, "Show password"));
+        ui.add_space(6.0);
+        let mut cancel = ui.input(|i| i.key_pressed(egui::Key::Escape));
+        ui.horizontal(|ui| {
+            let ok = egui::Button::new(RichText::new(i18n::tr(lang, "OK")).color(Color32::WHITE))
+                .fill(ACCENT);
+            submit |= ui.add(ok).clicked();
+            cancel |= ui.button(i18n::tr(lang, "Cancel")).clicked();
+        });
+        if cancel {
+            return Some(false);
+        }
+        if submit && prompt.input.is_empty() {
+            prompt.focused = false;
+            return None;
+        }
+        submit.then_some(true)
+    }
+
+    fn open_with_current_password(&mut self, path: PathBuf) {
         let pw = (!self.archive_password.is_empty()).then_some(self.archive_password.as_str());
         match list_archive(&path, pw) {
             Ok(listing) => {
@@ -320,7 +440,7 @@ impl RustyRarApp {
                 self.last_error = None;
             }
             Err(e) => {
-                self.last_error = Some(e.to_string());
+                self.handle_op_error(e.to_string(), Some(PasswordRetry::Open(path)));
             }
         }
     }
@@ -348,6 +468,12 @@ impl RustyRarApp {
         selected_entries: Vec<String>,
         overwrite: bool,
     ) {
+        self.last_op = Some(PasswordRetry::Extract {
+            archive: archive_path.clone(),
+            target: target.clone(),
+            entries: selected_entries.clone(),
+            overwrite,
+        });
         self.cancel = CancelToken::new();
         self.quick_close_at = None;
         let cancel = self.cancel.clone();
@@ -668,6 +794,7 @@ impl RustyRarApp {
     }
 
     fn start_test(&mut self, archive_path: PathBuf) {
+        self.last_op = Some(PasswordRetry::Test(archive_path.clone()));
         self.cancel = CancelToken::new();
         self.quick_close_at = None;
         let cancel = self.cancel.clone();
@@ -740,7 +867,10 @@ impl RustyRarApp {
                     ));
                     self.last_error = None;
                 }
-                OpResult::Extract(Err(e)) => self.last_error = Some(e),
+                OpResult::Extract(Err(e)) | OpResult::Test(Err(e)) => {
+                    let retry = self.last_op.take();
+                    self.handle_op_error(e, retry);
+                }
                 OpResult::Create(Ok(sum)) => {
                     self.toast = Some(i18n::trf(
                         self.language,
@@ -765,7 +895,6 @@ impl RustyRarApp {
                     ));
                     self.last_error = None;
                 }
-                OpResult::Test(Err(e)) => self.last_error = Some(e),
                 #[cfg(windows)]
                 OpResult::Update(Ok(info)) => {
                     self.update_checking = false;
@@ -785,6 +914,26 @@ impl RustyRarApp {
     const QUICK_AUTO_CLOSE_SECS: u64 = 3;
 
     fn draw_quick_mode(&mut self, ctx: &egui::Context) {
+        if let Some(prompt) = &mut self.password_prompt {
+            let lang = self.language;
+            let answer = egui::CentralPanel::default()
+                .show(ctx, |ui| {
+                    ui.add_space(14.0);
+                    ui.heading(i18n::tr(lang, "Password required"));
+                    ui.add_space(8.0);
+                    Self::password_form(ui, lang, prompt)
+                })
+                .inner;
+            match answer {
+                Some(true) => {
+                    self.submit_password();
+                    ctx.request_repaint();
+                }
+                Some(false) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+                None => {}
+            }
+            return;
+        }
         let (
             busy,
             status,
@@ -1402,6 +1551,26 @@ impl RustyRarApp {
                 });
             }
         });
+
+        // Password prompt
+        if let Some(prompt) = &mut self.password_prompt {
+            let lang = self.language;
+            let answer = egui::Window::new(i18n::tr(lang, "Password required"))
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
+                .show(ctx, |ui| Self::password_form(ui, lang, prompt))
+                .and_then(|r| r.inner)
+                .flatten();
+            match answer {
+                Some(true) => {
+                    self.submit_password();
+                    ctx.request_repaint();
+                }
+                Some(false) => self.password_prompt = None,
+                None => {}
+            }
+        }
 
         // Create Archive modal
         if self.show_create {

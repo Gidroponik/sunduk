@@ -255,6 +255,11 @@ static ES: &[(&str, &str)] = &[
     ("Extract Here (RustyRAR)", "Extraer aquí (RustyRAR)"),
     ("Extract to Folder (RustyRAR)", "Extraer en carpeta (RustyRAR)"),
     ("Windows Explorer context menu is available only on Windows.", "El menú del Explorador de Windows solo está disponible en Windows."),
+    ("Password required", "Se necesita contraseña"),
+    ("Enter the password for {}", "Escribe la contraseña de {}"),
+    ("Incorrect password. Try again.", "Contraseña incorrecta. Inténtalo de nuevo."),
+    ("Show password", "Mostrar contraseña"),
+    ("OK", "Aceptar"),
 ];
 
 static TR: &[(&str, &str)] = &[
@@ -380,6 +385,11 @@ static TR: &[(&str, &str)] = &[
     ("Extract Here (RustyRAR)", "Buraya çıkar (RustyRAR)"),
     ("Extract to Folder (RustyRAR)", "Klasöre çıkar (RustyRAR)"),
     ("Windows Explorer context menu is available only on Windows.", "Windows Gezgini menüsü yalnızca Windows'ta vardır."),
+    ("Password required", "Parola gerekli"),
+    ("Enter the password for {}", "{} için parolayı girin"),
+    ("Incorrect password. Try again.", "Parola yanlış. Tekrar deneyin."),
+    ("Show password", "Parolayı göster"),
+    ("OK", "Tamam"),
 ];
 
 static DE: &[(&str, &str)] = &[
@@ -505,6 +515,11 @@ static DE: &[(&str, &str)] = &[
     ("Extract Here (RustyRAR)", "Hier entpacken (RustyRAR)"),
     ("Extract to Folder (RustyRAR)", "In Ordner entpacken (RustyRAR)"),
     ("Windows Explorer context menu is available only on Windows.", "Das Explorer-Menü gibt es nur unter Windows."),
+    ("Password required", "Passwort erforderlich"),
+    ("Enter the password for {}", "Passwort für {} eingeben"),
+    ("Incorrect password. Try again.", "Falsches Passwort. Bitte erneut versuchen."),
+    ("Show password", "Passwort anzeigen"),
+    ("OK", "OK"),
 ];
 
 static FR: &[(&str, &str)] = &[
@@ -630,6 +645,11 @@ static FR: &[(&str, &str)] = &[
     ("Extract Here (RustyRAR)", "Extraire ici (RustyRAR)"),
     ("Extract to Folder (RustyRAR)", "Extraire dans un dossier (RustyRAR)"),
     ("Windows Explorer context menu is available only on Windows.", "Le menu de l'Explorateur n'existe que sous Windows."),
+    ("Password required", "Mot de passe requis"),
+    ("Enter the password for {}", "Saisissez le mot de passe de {}"),
+    ("Incorrect password. Try again.", "Mot de passe incorrect. Réessayez."),
+    ("Show password", "Afficher le mot de passe"),
+    ("OK", "OK"),
 ];
 
 static PT: &[(&str, &str)] = &[
@@ -755,6 +775,11 @@ static PT: &[(&str, &str)] = &[
     ("Extract Here (RustyRAR)", "Extrair aqui (RustyRAR)"),
     ("Extract to Folder (RustyRAR)", "Extrair em pasta (RustyRAR)"),
     ("Windows Explorer context menu is available only on Windows.", "O menu do Explorador só existe no Windows."),
+    ("Password required", "Senha necessária"),
+    ("Enter the password for {}", "Digite a senha de {}"),
+    ("Incorrect password. Try again.", "Senha incorreta. Tente novamente."),
+    ("Show password", "Mostrar senha"),
+    ("OK", "OK"),
 ];
 
 static RU: &[(&str, &str)] = &[
@@ -880,6 +905,11 @@ static RU: &[(&str, &str)] = &[
     ("Extract Here (RustyRAR)", "Извлечь сюда (RustyRAR)"),
     ("Extract to Folder (RustyRAR)", "Извлечь в папку (RustyRAR)"),
     ("Windows Explorer context menu is available only on Windows.", "Меню Проводника есть только в Windows."),
+    ("Password required", "Требуется пароль"),
+    ("Enter the password for {}", "Введите пароль для {}"),
+    ("Incorrect password. Try again.", "Неверный пароль. Попробуйте ещё раз."),
+    ("Show password", "Показать пароль"),
+    ("OK", "ОК"),
 ];
 
 #[cfg(test)]
