@@ -3,7 +3,7 @@ use std::io::{BufWriter, Write};
 use std::path::Path;
 use unrar::Archive;
 
-use crate::formats::{build_listing, format_unix_timestamp, make_entry, matches_selection};
+use crate::formats::{build_listing, make_entry, matches_selection};
 use crate::model::{ArchiveFormat, ArchiveListing, OperationSummary, PreviewContent, TestSummary};
 use crate::preview::build_preview;
 use crate::progress::{CancelToken, ProgressTracker};
@@ -24,7 +24,7 @@ pub fn list_rar(path: &Path, password: Option<&str>) -> Result<ArchiveListing, R
         let raw_name = entry.filename.to_string_lossy().into_owned();
         if let Ok(norm) = normalize_archive_entry_path(&raw_name) {
             if !norm.is_empty() {
-                let modified = format_unix_timestamp(entry.file_time as u64);
+                let modified = format_dos_time(entry.file_time);
                 entries.push(make_entry(
                     &norm,
                     entry.is_directory(),
@@ -203,6 +203,17 @@ pub fn preview_rar(
     Err(RustyRarError::EntryNotFound(entry_path.to_owned()))
 }
 
+/// UnRAR reports the time in MS-DOS format (local time), not as Unix seconds.
+fn format_dos_time(dos: u32) -> Option<String> {
+    let date = chrono::NaiveDate::from_ymd_opt(
+        1980 + (dos >> 25) as i32,
+        (dos >> 21) & 0x0F,
+        (dos >> 16) & 0x1F,
+    )?;
+    let time = date.and_hms_opt((dos >> 11) & 0x1F, (dos >> 5) & 0x3F, (dos & 0x1F) * 2)?;
+    Some(time.format("%Y-%m-%d %H:%M:%S").to_string())
+}
+
 fn map_rar_error(err: unrar::error::UnrarError) -> RustyRarError {
     let msg = err.to_string();
     let lower = msg.to_ascii_lowercase();
@@ -212,5 +223,17 @@ fn map_rar_error(err: unrar::error::UnrarError) -> RustyRarError {
         RustyRarError::InvalidPassword
     } else {
         RustyRarError::Rar(msg)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_dos_time;
+
+    #[test]
+    fn dos_time_is_decoded() {
+        let dos = (46 << 25) | (12 << 21) | (23 << 16) | (14 << 11) | (45 << 5) | 15;
+        assert_eq!(format_dos_time(dos).as_deref(), Some("2026-12-23 14:45:30"));
+        assert_eq!(format_dos_time(0), None);
     }
 }
