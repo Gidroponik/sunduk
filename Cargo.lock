@@ -3028,6 +3028,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "unrar",
+ "unrar_sys",
  "walkdir",
  "zip",
  "zstd",

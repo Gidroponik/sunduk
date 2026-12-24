@@ -17,6 +17,7 @@ tar.workspace = true
 sevenz-rust.workspace = true
 zstd.workspace = true
 unrar.workspace = true
+unrar_sys = "0.5"
 chrono.workspace = true
 base64.workspace = true
 crc32fast.workspace = true

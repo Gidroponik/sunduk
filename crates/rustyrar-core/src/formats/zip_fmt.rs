@@ -303,15 +303,21 @@ pub fn extract_zip(
     let pw_owned = password.map(str::to_owned);
 
     pool.install(|| {
+        // One archive handle and one copy buffer per worker thread, made on first use. Opening an
+        // archive re-reads its index, so we must not open one for every few files.
         file_indices
-            .par_chunks(16)
-            .try_for_each(|chunk| -> Result<(), RustyRarError> {
-                let mut local_archive = ZipArchive::new(BufReader::with_capacity(
-                    1024 * 1024,
-                    File::open(archive_path)?,
-                ))?;
-                let mut copy_buf = vec![0u8; 1024 * 1024];
-                for &idx in chunk {
+            .par_iter()
+            .map_init(
+                || None::<(ZipArchive<BufReader<File>>, Vec<u8>)>,
+                |worker, &idx| -> Result<(), RustyRarError> {
+                    if worker.is_none() {
+                        let archive = ZipArchive::new(BufReader::with_capacity(
+                            1024 * 1024,
+                            File::open(archive_path)?,
+                        ))?;
+                        *worker = Some((archive, vec![0u8; 1024 * 1024]));
+                    }
+                    let (local_archive, copy_buf) = worker.as_mut().expect("worker state");
                     cancel.check()?;
                     let mut entry = if let Some(pw) = pw_owned.as_deref() {
                         local_archive
@@ -339,7 +345,7 @@ pub fn extract_zip(
                         cancel,
                     );
                     loop {
-                        let n = entry.read(&mut copy_buf)?;
+                        let n = entry.read(&mut copy_buf[..])?;
                         if n == 0 {
                             break;
                         }
@@ -347,9 +353,10 @@ pub fn extract_zip(
                     }
                     writer.flush()?;
                     tracker.inc_files(1);
-                }
-                Ok(())
-            })
+                    Ok(())
+                },
+            )
+            .try_for_each(|result| result)
     })?;
 
     tracker.finish();
