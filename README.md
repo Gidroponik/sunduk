@@ -155,6 +155,16 @@ cargo test --workspace
 cargo build --release -p rustyrar-cli -p rustyrar-desktop
 makensis scripts\installer.nsi
 ```
+
+Builds made with the GNU toolchain (`x86_64-pc-windows-gnu`) may need
+`libwinpthread-1.dll`. The installer script detects this and bundles the DLL.
+Copy it from the `bin` folder of the MinGW toolchain you built with to
+`target\release` first, or pass its full path:
+
+```powershell
+makensis "/DWINPTHREAD_DLL=C:\msys64\ucrt64\bin\libwinpthread-1.dll" scripts\installer.nsi
+```
+
 ## Star History
 
 <a href="https://www.star-history.com/?repos=sujalx77%2Frustyrar&type=date&legend=top-left">
