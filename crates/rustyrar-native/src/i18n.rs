@@ -81,6 +81,16 @@ impl Language {
 
     /// Best guess from the operating system, else English.
     pub fn detect() -> Self {
+        #[cfg(windows)]
+        if let Some(code) = windows_ui_language() {
+            if let Some(l) = Self::from_code(code) {
+                return l;
+            }
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(l) = macos_ui_language() {
+            return l;
+        }
         for var in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
             if let Ok(v) = std::env::var(var) {
                 if let Some(base) = v.split(['.', '@']).next() {
@@ -90,14 +100,38 @@ impl Language {
                 }
             }
         }
-        #[cfg(windows)]
-        if let Some(code) = windows_ui_language() {
-            if let Some(l) = Self::from_code(code) {
-                return l;
-            }
-        }
         Language::En
     }
+}
+
+#[cfg(target_os = "macos")]
+fn macos_ui_language() -> Option<Language> {
+    let output = std::process::Command::new("defaults")
+        .args(["read", "-g", "AppleLanguages"])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    parse_apple_languages(&stdout)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn parse_apple_languages(raw: &str) -> Option<Language> {
+    for line in raw.lines() {
+        let token = line
+            .trim()
+            .trim_matches(['(', ')', ',', '"', '\''])
+            .trim();
+        if token.is_empty() {
+            continue;
+        }
+        if let Some(lang) = Language::from_code(token) {
+            return Some(lang);
+        }
+    }
+    None
 }
 
 #[cfg(windows)]
@@ -1282,8 +1316,20 @@ mod tests {
         assert_eq!(Language::from_code("zh_TW.UTF-8"), Some(Language::ZhHant));
         assert_eq!(Language::from_code("zh-HK"), Some(Language::ZhHant));
         assert_eq!(Language::from_code("zh-Hant"), Some(Language::ZhHant));
-        assert_eq!(Language::from_code("zh-Hans-CN"), Some(Language::ZhHans));
+        assert_eq!(Language::from_code("zh-Hant-TW"), Some(Language::ZhHant));
         assert_eq!(Language::from_code("zh_CN.UTF-8"), Some(Language::ZhHans));
+        assert_eq!(Language::from_code("zh-Hans"), Some(Language::ZhHans));
+        assert_eq!(Language::from_code("zh-Hans-CN"), Some(Language::ZhHans));
+        assert_eq!(Language::from_code("zh"), Some(Language::ZhHans));
         assert_eq!(Language::from_code("xx"), None);
+    }
+
+    #[test]
+    fn apple_languages_parses_first_supported() {
+        let sample = "(\n    \"ja-JP\",\n    \"zh-Hant-TW\",\n    \"en-TW\"\n)\n";
+        assert_eq!(parse_apple_languages(sample), Some(Language::ZhHant));
+        let simplified = "(\n    \"zh-Hans-CN\"\n)\n";
+        assert_eq!(parse_apple_languages(simplified), Some(Language::ZhHans));
+        assert_eq!(parse_apple_languages("(\n    \"ja-JP\"\n)\n"), None);
     }
 }

@@ -123,7 +123,7 @@ if ($d.ShowDialog() -eq 'OK') {{ [Console]::Out.Write($d.FileName) }}
     run_ps(&script).map(PathBuf::from)
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub fn open_archive_dialog(lang: Language) -> Option<PathBuf> {
     rfd::FileDialog::new()
         .set_title(tr(lang, "Open Archive — RustyRAR"))
@@ -135,7 +135,7 @@ pub fn open_archive_dialog(lang: Language) -> Option<PathBuf> {
         .pick_file()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub fn pick_files_dialog(lang: Language) -> Vec<PathBuf> {
     rfd::FileDialog::new()
         .set_title(tr(lang, "Select Files to Compress"))
@@ -143,14 +143,14 @@ pub fn pick_files_dialog(lang: Language) -> Vec<PathBuf> {
         .unwrap_or_default()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub fn pick_folder_dialog(lang: Language, title_key: &str) -> Option<PathBuf> {
     rfd::FileDialog::new()
         .set_title(tr(lang, title_key))
         .pick_folder()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub fn save_archive_dialog(lang: Language, default_name: &str, ext: &str) -> Option<PathBuf> {
     rfd::FileDialog::new()
         .set_title(tr(lang, "Save Archive — RustyRAR"))
@@ -159,20 +159,20 @@ pub fn save_archive_dialog(lang: Language, default_name: &str, ext: &str) -> Opt
         .save_file()
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub fn pick_rar_exe_dialog(lang: Language) -> Option<PathBuf> {
     rfd::FileDialog::new()
         .set_title(tr(lang, "Select WinRAR Rar.exe"))
         .pick_file()
 }
 
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 pub fn open_archive_dialog(_lang: Language) -> Option<PathBuf> { None }
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 pub fn pick_files_dialog(_lang: Language) -> Vec<PathBuf> { Vec::new() }
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 pub fn pick_folder_dialog(_lang: Language, _title_key: &str) -> Option<PathBuf> { None }
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 pub fn save_archive_dialog(_lang: Language, _default_name: &str, _ext: &str) -> Option<PathBuf> { None }
-#[cfg(not(any(windows, target_os = "linux")))]
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 pub fn pick_rar_exe_dialog(_lang: Language) -> Option<PathBuf> { None }
