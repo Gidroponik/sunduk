@@ -249,13 +249,18 @@ impl<R: Read> Read for TrackedReader<'_, R> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         self.cancel
             .wait_if_paused()
-            .map_err(|_| io::Error::new(io::ErrorKind::Interrupted, "operation cancelled"))?;
+            .map_err(|_| cancelled_io_error())?;
         let n = self.inner.read(buf)?;
         if n > 0 {
             self.tracker.inc_bytes(n as u64);
         }
         Ok(n)
     }
+}
+
+/// Must not be `ErrorKind::Interrupted`: `io::copy` and `write_all` retry it forever.
+fn cancelled_io_error() -> io::Error {
+    io::Error::other(RustyRarError::Cancelled)
 }
 
 /// Writer wrapper that tracks processed bytes and aborts promptly on cancellation.
@@ -283,7 +288,7 @@ impl<W: Write> Write for TrackedWriter<'_, W> {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         self.cancel
             .wait_if_paused()
-            .map_err(|_| io::Error::new(io::ErrorKind::Interrupted, "operation cancelled"))?;
+            .map_err(|_| cancelled_io_error())?;
         let n = self.inner.write(buf)?;
         if n > 0 {
             self.tracker.inc_bytes(n as u64);
@@ -293,5 +298,38 @@ impl<W: Write> Write for TrackedWriter<'_, W> {
 
     fn flush(&mut self) -> io::Result<()> {
         self.inner.flush()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cancelling_stops_copies() {
+        let cancel = CancelToken::new();
+        cancel.cancel();
+        let tracker = ProgressTracker::noop("test");
+        let mut reader = TrackedReader::new(&b"data"[..], &tracker, &cancel);
+        assert!(io::copy(&mut reader, &mut io::sink()).is_err());
+        let mut writer = TrackedWriter::new(io::sink(), &tracker, &cancel);
+        assert!(writer.write_all(b"data").is_err());
+    }
+
+    #[test]
+    fn pausing_does_not_cancel_copies() {
+        let cancel = CancelToken::new();
+        cancel.pause();
+        let resume = cancel.clone();
+        let handle = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(80));
+            resume.resume();
+        });
+        let tracker = ProgressTracker::noop("test");
+        let mut reader = TrackedReader::new(&b"data"[..], &tracker, &cancel);
+        let started = Instant::now();
+        assert_eq!(io::copy(&mut reader, &mut io::sink()).unwrap(), 4);
+        assert!(started.elapsed() >= Duration::from_millis(60));
+        handle.join().unwrap();
     }
 }

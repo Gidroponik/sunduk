@@ -11,7 +11,7 @@ use crate::model::{
     ArchiveFormat, ArchiveListing, CompressionLevel, OperationSummary, PreviewContent, TestSummary,
 };
 use crate::preview::{build_preview, max_preview_bytes_for_entry};
-use crate::progress::{CancelToken, ProgressTracker, TrackedWriter};
+use crate::progress::{CancelToken, ProgressTracker, TrackedReader, TrackedWriter};
 use crate::security::{normalize_archive_entry_path, sanitize_extract_path};
 use crate::RustyRarError;
 
@@ -98,11 +98,10 @@ pub fn create_7z(
                 .push_archive_entry::<File>(entry, None)
                 .map_err(|e| map_7z_error(e, false))?;
         } else {
-            let f = File::open(&item.disk_path)?;
+            let f = TrackedReader::new(File::open(&item.disk_path)?, tracker, cancel);
             writer
                 .push_archive_entry(entry, Some(f))
                 .map_err(|e| map_7z_error(e, false))?;
-            tracker.inc_bytes(item.size);
             tracker.inc_files(1);
         }
     }

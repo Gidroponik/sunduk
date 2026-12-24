@@ -720,6 +720,14 @@ impl RustyRarApp {
         };
         if let Some(res) = taken {
             match res {
+                OpResult::Extract(Err(_)) | OpResult::Create(Err(_)) | OpResult::Test(Err(_))
+                    if self.cancel.is_cancelled() =>
+                {
+                    let msg = i18n::tr(self.language, "Operation cancelled").to_owned();
+                    self.shared.lock().unwrap().status = msg.clone();
+                    self.toast = Some(msg);
+                    self.last_error = None;
+                }
                 OpResult::Extract(Ok(sum)) => {
                     self.toast = Some(i18n::trf(
                         self.language,
@@ -854,7 +862,7 @@ impl RustyRarApp {
                     .strong(),
                 );
                 ui.add_space(8.0);
-                ui.label(RichText::new(status).color(if had_error {
+                ui.label(RichText::new(status).color(if had_error && !self.cancel.is_cancelled() {
                     Color32::from_rgb(248, 113, 113)
                 } else {
                     Color32::GRAY

@@ -39,6 +39,18 @@ pub fn resolve_extract_destination(archive_path: &Path, target: &ExtractTarget) 
     }
 }
 
+/// Each format wraps the reader and writer errors in its own way, so a cancelled operation is
+/// reported as `Cancelled` here, for all of them.
+fn cancelled_or<T>(
+    result: Result<T, RustyRarError>,
+    cancel: &CancelToken,
+) -> Result<T, RustyRarError> {
+    match result {
+        Err(_) if cancel.is_cancelled() => Err(RustyRarError::Cancelled),
+        other => other,
+    }
+}
+
 /// Extract an archive (full or selected entries) with Zip-Slip protection, progress tracking,
 /// and cooperative cancellation.
 pub fn extract_archive(
@@ -51,7 +63,7 @@ pub fn extract_archive(
     let dest_dir = resolve_extract_destination(&opts.archive_path, &opts.target);
     let pw = opts.password.as_deref().filter(|s| !s.is_empty());
 
-    match format {
+    let result = match format {
         ArchiveFormat::Zip => zip_fmt::extract_zip(
             &opts.archive_path,
             &dest_dir,
@@ -98,7 +110,8 @@ pub fn extract_archive(
             tracker,
             cancel,
         ),
-    }
+    };
+    cancelled_or(result, cancel)
 }
 
 /// Create an archive (`.zip`, `.7z`, `.tar`, `.tar.gz`, `.tar.zst`, `.gz`, `.zst`) with optional
@@ -122,7 +135,7 @@ pub fn create_archive(
         )));
     }
 
-    match opts.format {
+    let result = match opts.format {
         ArchiveFormat::Zip => zip_fmt::create_zip(
             &opts.inputs,
             &opts.output_path,
@@ -160,7 +173,8 @@ pub fn create_archive(
         ArchiveFormat::Rar => Err(RustyRarError::UnsupportedFormat(
             "creating RAR archives is not supported".to_owned(),
         )),
-    }
+    };
+    cancelled_or(result, cancel)
 }
 
 /// Verify archive readability, path safety, and decompression checksums without writing files.
@@ -172,7 +186,7 @@ pub fn test_archive(
 ) -> Result<TestSummary, RustyRarError> {
     let format = detect_format(archive_path)?;
     let pw = password.filter(|s| !s.is_empty());
-    match format {
+    let result = match format {
         ArchiveFormat::Zip => zip_fmt::test_zip(archive_path, pw, tracker, cancel),
         ArchiveFormat::SevenZ => sevenz_fmt::test_7z(archive_path, pw, tracker, cancel),
         ArchiveFormat::Rar => rar_fmt::test_rar(archive_path, pw, tracker, cancel),
@@ -180,7 +194,8 @@ pub fn test_archive(
             tar_fmt::test_tar(archive_path, format, tracker, cancel)
         }
         ArchiveFormat::Zst => zstd_fmt::test_zst(archive_path, tracker, cancel),
-    }
+    };
+    cancelled_or(result, cancel)
 }
 
 /// Read an archive entry into memory (bounded to preview caps) for in-app text/code/image preview.
