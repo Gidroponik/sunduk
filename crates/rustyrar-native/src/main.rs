@@ -105,6 +105,36 @@ fn setup_fonts(ctx: &egui::Context) {
     ctx.set_fonts(fonts);
 }
 
+#[cfg(target_os = "macos")]
+fn setup_fonts(ctx: &egui::Context) {
+    use egui::{FontData, FontDefinitions, FontFamily};
+    let candidates = [
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+        "/System/Library/Fonts/STHeiti Light.ttc",
+        "/System/Library/Fonts/Hiragino Sans GB.ttc",
+    ];
+    let mut fonts = FontDefinitions::default();
+    for path in candidates {
+        if let Ok(bytes) = std::fs::read(path) {
+            fonts
+                .font_data
+                .insert("cjk".into(), FontData::from_owned(bytes));
+            fonts
+                .families
+                .entry(FontFamily::Proportional)
+                .or_default()
+                .push("cjk".into());
+            fonts
+                .families
+                .entry(FontFamily::Monospace)
+                .or_default()
+                .push("cjk".into());
+            ctx.set_fonts(fonts);
+            break;
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ThemeMode {
     Dark,
@@ -228,6 +258,7 @@ struct RustyRarApp {
 
     // Open archive state
     listing: Option<ArchiveListing>,
+    current_dir: String,
     archive_password: String,
     last_op: Option<PasswordRetry>,
     password_prompt: Option<PasswordPrompt>,
@@ -265,7 +296,7 @@ struct RustyRarApp {
 
 impl RustyRarApp {
     fn new(cc: &eframe::CreationContext<'_>, mode: LaunchMode) -> Self {
-        #[cfg(windows)]
+        #[cfg(any(windows, target_os = "macos"))]
         setup_fonts(&cc.egui_ctx);
         let logo_tex = {
             let bytes = include_bytes!("../../../desktop/src-tauri/icons/128x128.png");
@@ -289,6 +320,7 @@ impl RustyRarApp {
             mode: mode.clone(),
             logo_tex,
             listing: None,
+            current_dir: String::new(),
             archive_password: String::new(),
             last_op: None,
             password_prompt: None,
@@ -462,6 +494,7 @@ impl RustyRarApp {
                     &[&name, &listing.entry_count.to_string()],
                 ));
                 self.listing = Some(listing);
+                self.current_dir.clear();
                 self.last_error = None;
             }
             Err(e) => {
@@ -1260,6 +1293,7 @@ impl RustyRarApp {
                         if ui.button(i18n::tr(self.language, "Clear Current View")).clicked() {
                             ui.close_menu();
                             self.listing = None;
+                            self.current_dir.clear();
                             self.filter.clear();
                         }
                     });
@@ -1389,17 +1423,80 @@ impl RustyRarApp {
                     if let Some(tex) = &self.logo_tex {
                         ui.image((tex.id(), Vec2::splat(20.0)));
                     }
-                    let mut path_txt = self
-                        .listing
-                        .as_ref()
-                        .map(|l| l.archive_path.to_string_lossy().into_owned())
-                        .unwrap_or_else(|| i18n::tr(self.language, "Drop an archive here or click Open...").to_owned());
                     let filter_w = 190.0;
-                    let addr_w = (ui.available_width() - filter_w - 22.0).max(160.0);
-                    ui.add_enabled(
-                        false,
-                        egui::TextEdit::singleline(&mut path_txt).desired_width(addr_w),
-                    );
+                    if let Some(listing) = self.listing.as_ref() {
+                        let can_up = !self.current_dir.is_empty();
+                        if ui
+                            .add_enabled(can_up, egui::Button::new("⬆"))
+                            .clicked()
+                        {
+                            self.current_dir = parent_dir(&self.current_dir);
+                        }
+                        let archive_name = listing
+                            .archive_path
+                            .file_name()
+                            .map(|n| n.to_string_lossy().into_owned())
+                            .unwrap_or_else(|| listing.archive_path.to_string_lossy().into_owned());
+                        let crumbs_w = (ui.available_width() - filter_w - 18.0).max(120.0);
+                        ui.allocate_ui_with_layout(
+                            Vec2::new(crumbs_w, 22.0),
+                            Layout::left_to_right(Align::Center),
+                            |ui| {
+                                ScrollArea::horizontal()
+                                    .id_salt("addr_breadcrumbs")
+                                    .show(ui, |ui| {
+                                        let is_root = self.current_dir.is_empty();
+                                        let root_label = if is_root {
+                                            RichText::new(&archive_name).strong()
+                                        } else {
+                                            RichText::new(&archive_name)
+                                        };
+                                        if ui
+                                            .selectable_label(is_root, root_label)
+                                            .clicked()
+                                        {
+                                            self.current_dir.clear();
+                                        }
+                                        if !self.current_dir.is_empty() {
+                                            let parts: Vec<String> = self
+                                                .current_dir
+                                                .split('/')
+                                                .filter(|s| !s.is_empty())
+                                                .map(ToOwned::to_owned)
+                                                .collect();
+                                            let mut acc = String::new();
+                                            for (i, part) in parts.iter().enumerate() {
+                                                if !acc.is_empty() {
+                                                    acc.push('/');
+                                                }
+                                                acc.push_str(part);
+                                                let target = acc.clone();
+                                                let is_last = i + 1 == parts.len();
+                                                ui.label(RichText::new("›").weak());
+                                                let txt = if is_last {
+                                                    RichText::new(part).strong()
+                                                } else {
+                                                    RichText::new(part)
+                                                };
+                                                if ui
+                                                    .selectable_label(is_last, txt)
+                                                    .clicked()
+                                                {
+                                                    self.current_dir = target;
+                                                }
+                                            }
+                                        }
+                                    });
+                            },
+                        );
+                    } else {
+                        let mut path_txt = i18n::tr(self.language, "Drop an archive here or click Open...").to_owned();
+                        let addr_w = (ui.available_width() - filter_w - 22.0).max(160.0);
+                        ui.add_enabled(
+                            false,
+                            egui::TextEdit::singleline(&mut path_txt).desired_width(addr_w),
+                        );
+                    }
                     ui.add(
                         egui::TextEdit::singleline(&mut self.filter)
                             .desired_width(filter_w)
@@ -1479,16 +1576,28 @@ impl RustyRarApp {
         egui::CentralPanel::default().show(ctx, |ui| {
             if let Some(listing) = self.listing.clone() {
                 let filter_lower = self.filter.trim().to_lowercase();
-                let entries: Vec<&ArchiveEntry> = listing
-                    .entries
-                    .iter()
-                    .filter(|e| {
-                        filter_lower.is_empty() || e.path.to_lowercase().contains(&filter_lower)
-                    })
-                    .collect();
+                let show_up = filter_lower.is_empty() && !self.current_dir.is_empty();
+                let rows = build_dir_view(&listing.entries, &self.current_dir, &filter_lower);
+                let mut navigate_to: Option<String> = None;
 
-                ScrollArea::both().auto_shrink([false; 2]).show(ui, |ui| {
-                    egui::Grid::new("entries_grid")
+                if show_up
+                    && !ctx.wants_keyboard_input()
+                    && ctx.input(|i| i.key_pressed(egui::Key::Backspace))
+                {
+                    navigate_to = Some(parent_dir(&self.current_dir));
+                }
+
+                let folder_color = if self.theme == ThemeMode::Dark {
+                    Color32::from_rgb(245, 190, 65)
+                } else {
+                    Color32::from_rgb(190, 130, 15)
+                };
+
+                ScrollArea::both()
+                    .id_salt(("entries_scroll", &self.current_dir))
+                    .auto_shrink([false; 2])
+                    .show(ui, |ui| {
+                    egui::Grid::new(("entries_grid", &self.current_dir))
                         .num_columns(7)
                         .striped(true)
                         .spacing([18.0, 3.0])
@@ -1503,20 +1612,64 @@ impl RustyRarApp {
                             ui.strong(i18n::tr(self.language, "Method"));
                             ui.end_row();
 
-                            for e in entries.iter().take(3000) {
-                                let icon = if e.is_dir { "📁 " } else { "📄 " };
-                                let lock = if e.encrypted { " 🔒" } else { "" };
-                                ui.label(format!("{icon}{}{lock}", e.path));
-                                ui.label(if e.is_dir {
+                            if show_up {
+                                let up_resp = ui
+                                    .add(
+                                        egui::Label::new(
+                                            RichText::new("📁 ..").color(folder_color).strong(),
+                                        )
+                                        .selectable(false)
+                                        .sense(egui::Sense::click()),
+                                    )
+                                    .on_hover_cursor(egui::CursorIcon::PointingHand);
+                                if up_resp.double_clicked() {
+                                    navigate_to = Some(parent_dir(&self.current_dir));
+                                }
+                                ui.label("");
+                                ui.label("");
+                                ui.label("");
+                                ui.label("");
+                                ui.label("");
+                                ui.label("");
+                                ui.end_row();
+                            }
+
+                            for row in rows.iter().take(3000) {
+                                let lock = if row.encrypted { " 🔒" } else { "" };
+                                if row.is_dir {
+                                    let label_txt = format!("📁 {}{lock}", row.display_name);
+                                    let resp = ui
+                                        .add(
+                                            egui::Label::new(
+                                                RichText::new(label_txt).color(folder_color),
+                                            )
+                                            .selectable(false)
+                                            .sense(egui::Sense::click()),
+                                        )
+                                        .on_hover_cursor(egui::CursorIcon::PointingHand);
+                                    if resp.double_clicked() {
+                                        navigate_to = Some(row.full_path.clone());
+                                    }
+                                } else {
+                                    ui.add(
+                                        egui::Label::new(format!("📄 {}{lock}", row.display_name))
+                                            .selectable(false),
+                                    );
+                                }
+                                ui.label(if row.is_dir {
                                     "".into()
                                 } else {
-                                    fmt_bytes(e.size)
+                                    fmt_bytes(row.size)
                                 });
-                                let ext_type = if e.is_dir {
+                                let ext_type = if row.is_dir {
                                     i18n::tr(self.language, "File folder").to_owned()
                                 } else {
-                                    e.name
-                                        .rsplit_once('.')
+                                    let base = row
+                                        .display_name
+                                        .rsplit('/')
+                                        .next()
+                                        .unwrap_or(&row.display_name);
+                                    base.rsplit_once('.')
                                         .map(|(_, ext)| {
                                             i18n::trf(
                                                 self.language,
@@ -1528,26 +1681,30 @@ impl RustyRarApp {
                                 };
                                 ui.label(ext_type);
                                 ui.label(
-                                    e.compressed_size
+                                    row.compressed_size
                                         .map(fmt_bytes)
                                         .unwrap_or_else(|| "".into()),
                                 );
                                 ui.label(
-                                    e.ratio
+                                    row.ratio
                                         .map(|r| format!("{r:.1}%"))
                                         .unwrap_or_else(|| "".into()),
                                 );
                                 ui.label(
-                                    e.modified
+                                    row.modified
                                         .as_deref()
                                         .map(|m| m.chars().take(16).collect::<String>().replace('T', " "))
                                         .unwrap_or_else(|| "".into()),
                                 );
-                                ui.label(e.method.as_deref().unwrap_or(""));
+                                ui.label(row.method.as_deref().unwrap_or(""));
                                 ui.end_row();
                             }
                         });
                 });
+
+                if let Some(next_dir) = navigate_to {
+                    self.current_dir = next_dir;
+                }
             } else {
                 ui.vertical_centered(|ui| {
                     ui.add_space(120.0);
@@ -1923,4 +2080,205 @@ fn main() -> eframe::Result<()> {
         options,
         Box::new(move |cc| Ok(Box::new(RustyRarApp::new(cc, mode)))),
     )
+}
+
+#[derive(Debug, Clone)]
+struct DisplayRow {
+    display_name: String,
+    full_path: String,
+    is_dir: bool,
+    size: u64,
+    compressed_size: Option<u64>,
+    ratio: Option<f64>,
+    modified: Option<String>,
+    method: Option<String>,
+    encrypted: bool,
+}
+
+fn normalize_archive_path(path: &str) -> String {
+    path.replace('\\', "/")
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+fn parent_dir(current_dir: &str) -> String {
+    match current_dir.rsplit_once('/') {
+        Some((parent, _)) => parent.to_owned(),
+        None => String::new(),
+    }
+}
+
+fn build_dir_view(entries: &[ArchiveEntry], current_dir: &str, filter_lower: &str) -> Vec<DisplayRow> {
+    if !filter_lower.is_empty() {
+        let mut out: Vec<DisplayRow> = entries
+            .iter()
+            .filter(|e| e.path.to_lowercase().contains(filter_lower))
+            .map(|e| {
+                let norm = normalize_archive_path(&e.path);
+                DisplayRow {
+                    display_name: norm.clone(),
+                    full_path: norm,
+                    is_dir: e.is_dir,
+                    size: e.size,
+                    compressed_size: e.compressed_size,
+                    ratio: e.ratio,
+                    modified: e.modified.clone(),
+                    method: e.method.clone(),
+                    encrypted: e.encrypted,
+                }
+            })
+            .collect();
+        out.sort_by(|a, b| {
+            b.is_dir
+                .cmp(&a.is_dir)
+                .then_with(|| a.display_name.to_lowercase().cmp(&b.display_name.to_lowercase()))
+        });
+        return out;
+    }
+
+    let prefix = if current_dir.is_empty() {
+        String::new()
+    } else {
+        format!("{current_dir}/")
+    };
+
+    let mut folders: std::collections::BTreeMap<String, DisplayRow> =
+        std::collections::BTreeMap::new();
+    let mut files: Vec<DisplayRow> = Vec::new();
+
+    for e in entries {
+        let norm = normalize_archive_path(&e.path);
+        if norm.is_empty() {
+            continue;
+        }
+        let rest = if prefix.is_empty() {
+            norm.as_str()
+        } else if let Some(r) = norm.strip_prefix(&prefix) {
+            r
+        } else {
+            continue;
+        };
+        if rest.is_empty() {
+            continue;
+        }
+
+        if let Some((dir_name, _)) = rest.split_once('/') {
+            let full = if prefix.is_empty() {
+                dir_name.to_owned()
+            } else {
+                format!("{prefix}{dir_name}")
+            };
+            folders.entry(dir_name.to_lowercase()).or_insert_with(|| DisplayRow {
+                display_name: dir_name.to_owned(),
+                full_path: full,
+                is_dir: true,
+                size: 0,
+                compressed_size: None,
+                ratio: None,
+                modified: None,
+                method: None,
+                encrypted: false,
+            });
+        } else if e.is_dir {
+            let full = if prefix.is_empty() {
+                rest.to_owned()
+            } else {
+                format!("{prefix}{rest}")
+            };
+            let entry = folders.entry(rest.to_lowercase()).or_insert_with(|| DisplayRow {
+                display_name: rest.to_owned(),
+                full_path: full.clone(),
+                is_dir: true,
+                size: 0,
+                compressed_size: None,
+                ratio: None,
+                modified: None,
+                method: None,
+                encrypted: e.encrypted,
+            });
+            entry.modified = e.modified.clone().or_else(|| entry.modified.clone());
+            entry.method = e.method.clone().or_else(|| entry.method.clone());
+            entry.encrypted |= e.encrypted;
+        } else {
+            files.push(DisplayRow {
+                display_name: rest.to_owned(),
+                full_path: norm,
+                is_dir: false,
+                size: e.size,
+                compressed_size: e.compressed_size,
+                ratio: e.ratio,
+                modified: e.modified.clone(),
+                method: e.method.clone(),
+                encrypted: e.encrypted,
+            });
+        }
+    }
+
+    let mut out: Vec<DisplayRow> = folders.into_values().collect();
+    files.sort_by(|a, b| a.display_name.to_lowercase().cmp(&b.display_name.to_lowercase()));
+    out.extend(files);
+    out
+}
+
+#[cfg(test)]
+mod dir_view_tests {
+    use super::*;
+
+    fn mk(path: &str, is_dir: bool, size: u64) -> ArchiveEntry {
+        ArchiveEntry {
+            path: path.to_owned(),
+            name: path.rsplit(['/', '\\']).next().unwrap_or(path).to_owned(),
+            is_dir,
+            size,
+            compressed_size: (!is_dir).then_some(size / 2),
+            ratio: (!is_dir).then_some(50.0),
+            modified: Some("2026-11-20T16:10:00".to_owned()),
+            method: Some(if is_dir { "Stored" } else { "Deflated" }.to_owned()),
+            encrypted: false,
+            parent: String::new(),
+            crc32: None,
+        }
+    }
+
+    #[test]
+    fn root_shows_only_top_level_and_synthesizes_virtual_dirs() {
+        let entries = vec![
+            mk("TryLook.app/Contents/MacOS/app", false, 100),
+            mk("TryLook.app/Contents/Info.plist", false, 20),
+            mk("README.md", false, 10),
+        ];
+        let rows = build_dir_view(&entries, "", "");
+        assert_eq!(rows.len(), 2);
+        assert!(rows[0].is_dir);
+        assert_eq!(rows[0].display_name, "TryLook.app");
+        assert!(!rows[1].is_dir);
+        assert_eq!(rows[1].display_name, "README.md");
+    }
+
+    #[test]
+    fn subfolder_shows_direct_children_folders_first() {
+        let entries = vec![
+            mk("TryLook.app/Contents/", true, 0),
+            mk("TryLook.app/Contents/MacOS/app", false, 100),
+            mk("TryLook.app/Contents/Resources/icon.icns", false, 40),
+            mk("TryLook.app/Contents/Info.plist", false, 20),
+            mk("README.md", false, 10),
+        ];
+        let rows = build_dir_view(&entries, "TryLook.app/Contents", "");
+        let names: Vec<&str> = rows.iter().map(|r| r.display_name.as_str()).collect();
+        assert_eq!(names, vec!["MacOS", "Resources", "Info.plist"]);
+    }
+
+    #[test]
+    fn filter_searches_across_all_levels() {
+        let entries = vec![
+            mk("TryLook.app/Contents/Resources/icon.icns", false, 40),
+            mk("README.md", false, 10),
+        ];
+        let rows = build_dir_view(&entries, "TryLook.app", "icon");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].display_name, "TryLook.app/Contents/Resources/icon.icns");
+    }
 }
