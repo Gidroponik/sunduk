@@ -36,6 +36,45 @@
 
 <p align="center"><img src=".github/assets/en/02-window.png" alt="Website.zip open in the desktop app. Add or delete files and preview text, images or hex without extracting."></p>
 
+## Speed
+
+<p align="center"><img src=".github/assets/en/09-speed.png" alt="Sunduk 0.4.1 created ZIP archives 5.1× faster than RustyRAR 0.3.9 and 8.4× faster than WinRAR 7.11. All three extracted ZIP archives at about the same speed."></p>
+
+<details>
+<summary><b>All numbers and how they were measured</b></summary>
+
+| Seconds, lower is better | Sunduk 0.4.1 | RustyRAR 0.3.9 | WinRAR 7.11 |
+| --- | ---: | ---: | ---: |
+| Create ZIP, source code | **0.52** | 1.81 | 5.12 |
+| Create ZIP, programs | **0.35** | 2.68 | 2.19 |
+| Create 7Z, source code | **7.44** | 53.6 | — |
+| Create 7Z, programs | **17.2** | 98.2 | — |
+| Extract ZIP, source code | 6.33 | 7.31 | **5.81** |
+| Extract ZIP, programs | 0.48 | **0.43** | 1.57 |
+| Extract 7Z, source code | **6.14** | 11.5 | 12.4 |
+| Extract 7Z, programs | **2.04** | 4.20 | 2.23 |
+| Extract RAR, source code | 6.73 | 11.3 | **6.54** |
+| Extract RAR, programs | **0.67** | 0.78 | 1.02 |
+| Test ZIP, source code | **0.18** | 0.29 | 1.20 |
+| Test ZIP, programs | **0.31** | 0.45 | 1.12 |
+| Test 7Z, source code | **0.47** | 2.55 | 1.65 |
+| Test 7Z, programs | **1.93** | 3.88 | 2.40 |
+| Test RAR, source code | **0.51** | 2.29 | 0.87 |
+| Test RAR, programs | **0.57** | 0.73 | 0.76 |
+
+The fastest time in each row is in bold. The picture shows both folders added together.
+
+- **Files:** 9,316 small files with source code (171 MB) and two large programs (238 MB).
+- **Computer:** Ryzen 7 9800X3D, NVMe SSD, Windows 11 with ordinary programs running in the background.
+- **Method:** one run at the normal compression level, one program at a time. All three extract and test the same archive. Differences of up to 10–15% may be chance.
+- **Archive size:** ZIP takes 124 MB in Sunduk and RustyRAR and 121 MB in WinRAR. 7Z takes 81 MB in Sunduk and 90 MB in RustyRAR.
+- **WinRAR** does not create 7Z. For ZIP and 7Z it runs as `WinRAR.exe` in the background, so its time includes the start of its window. RAR is handled by `Rar.exe`.
+- **RustyRAR** is built from its source code after version 0.3.9, with the last RAR speed-up of its author.
+
+Extracting thousands of small files depends mostly on the disk and the antivirus, so the programs are close there.
+
+</details>
+
 ## In Explorer
 
 <p align="center"><img src=".github/assets/en/03-explorer.png" alt="Right-click Photos.zip to open, extract, test, compress or email it. On Windows 11 choose Show more options. RAR creation requires WinRAR."></p>

@@ -118,6 +118,35 @@ t.roles.forEach((v,i)=>{
 })
 s+=rect(61,477,1638,139,navy,16)+mid(880,566,t.engine,58,700,white)+mid(880,709,t.tech,44,600,blue)
 panel('08-architecture',774,s)
+const speed=t.speed,decimal=v=>lang==='ru'?v.replace('.',','):v
+s=title(speed.title)+rect(60,175,1640,94,navy,12)
+speed.cols.forEach((v,i)=>s+=txt([94,362,706,1510][i],236,v,39,600,white,i===3?'middle':'start'))
+const runs=[
+ [0,'ZIP','0.87','4.49','7.31','5.1','8.4'],
+ [0,'7Z','24.6','151.9',null,'6.2',null],
+ [1,'ZIP','6.8','7.7','7.4','=','='],
+ [1,'7Z','8.2','15.7','14.6','1.9','1.8'],
+ [1,'RAR','7.4','12.1','7.6','1.6','='],
+ [2,'ZIP','0.50','0.74','2.33','1.5','4.7'],
+ [2,'7Z','2.4','6.4','4.0','2.7','1.7'],
+ [2,'RAR','1.1','3.0','1.6','2.8','1.5']
+]
+runs.forEach(([group,format,a,b,c,r,w],i)=>{
+ let top=269+i*178,max=Math.max(a,b,c)
+ s+=rect(60,top,1640,178,i%2?'#e7f0fa':white)
+ if(i&&runs[i-1][0]!==group)s+=rect(60,top,1640,4,line)
+ s+=txt(94,top+78,speed.groups[group],39,600,blue)+txt(94,top+130,format,43,700)
+ ;[a,b,c].forEach((v,j)=>{
+ let y=top+52+j*51,gain=[null,r,w][j],color=j?ink:green
+ s+=txt(362,y,['Sunduk 0.4.1','RustyRAR 0.3.9','WinRAR 7.11'][j],37,j?400:700,color)
+ if(!v){s+=txt(706,y,speed.unavailable,37,400,ink);return}
+ let width=450*v/max
+ s+=rect(706,y-26,width,26,[green,'#587491','#92acc6'][j],5)+txt(724+width,y,decimal(v)+speed.unit,37,j?400:700,color)
+ if(gain)s+=gain==='='?mid(1510,y,speed.same,37,400,ink):mid(1510,y,decimal(gain)+'×',39,700,navy)
+ })
+})
+speed.notes.forEach((v,i)=>s+=txt(82,1760+i*52,v,37,400,ink))
+panel('09-speed',1970,s)
 panel('social',640,logo(54,85,405)+brand(name,506,296,723)+txt(514,385,t.desc,37,600)+rect(0,509,1280,131,navy)+mid(640,589,t.meta,38,600,white),1280)
 }
 save('overview.png',draw(1770,bottom,rect(0,0,1770,bottom,'#b8cbdf')+overview))
