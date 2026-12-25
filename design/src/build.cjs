@@ -23,7 +23,7 @@ const pic=(buf,x,y,w,h=w)=>`<image x="${x}" y="${y}" width="${w}" height="${h}" 
 const png=s=>new Resvg(s,{font:{loadSystemFonts:false,fontFiles:['segoeui','segoeuib','seguisb'].map(n=>path.join(process.env.WINDIR,'Fonts',n+'.ttf'))}}).render().asPng()
 const draw=(w,h,s)=>png(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w}" height="${h}">${s}</svg>`)
 const art=(n,x,y,w)=>pic(png(fs.readFileSync('../crates/sunduk-native/art/'+n+'.svg','utf8').replace(/width="\d+" height="\d+"/,`width="${w}" height="${w}"`)),x,y,w)
-// Real screenshots: the English ones are also shown on the website.
+// Real screenshots.
 let shots
 const shot=(n,...args)=>pic(fs.readFileSync(shots+n+'.png'),...args)
 const sizes=[16,20,24,32,48,64,128,256,512],marks={}
