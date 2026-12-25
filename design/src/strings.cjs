@@ -1,0 +1,29 @@
+module.exports={
+ name:'Sunduk',
+ en:{
+ desc:'Archive manager for Windows 10 and 11',meta:'x64   /   English & Russian   /   Free   /   MIT',
+ privacy:'No ads, no telemetry. Goes online only to check for updates.',
+ main:'Inside an archive',edit:'Add or delete files',preview:'Preview text, images or hex without extracting',
+ menu:'Right-click an archive',click:'Selected file',win:['Windows 11','Show more options'],rar:['With WinRAR installed','Rar.exe creates RAR files.'],
+ commands:['Open with @','Extract files...','Extract here','Extract to "Photos\\"','Test','','Add to archive...','Add to "Photos.rar"','Add to "Photos.zip"','Add to "Photos.7z"','Compress and email...','Compress to "Photos.rar" and email'],
+ drag:'Drag and drop',drops:[['Onto a folder','Move files'],['Onto an archive','Add files'],['From Explorer','Drop into the window'],['To Explorer','Drag files out of an archive']],
+ formats:'Format support',cols:['Format','Browse','Extract','Create','AES-256'],via:'Rar.exe',notes:['Test and preview files in every format.','RAR creation requires Rar.exe from an installed copy of WinRAR.','AES-256 applies to both creation and extraction where shown.'],
+ create:'Creating an archive',password:'Password protection',cores:'Use all CPU cores',both:'For both compression and extraction',only:'RAR only',opts:['Split into volumes','Solid archive','Recovery record','Self-extracting archive','Lock archive'],requires:'Requires WinRAR',
+ progress:'During extraction',actions:'Pause, resume or cancel. See the speed and time remaining.',safe:'Files cannot escape the destination folder during extraction.',
+ parts:'How it fits together',roles:['Desktop app','Command line','Explorer menu'],engine:'Archive engine',tech:'Rust   /   GPU-drawn desktop interface',
+ alt:['Free MIT-licensed archive manager for Windows 10 and 11 x64, in English and Russian. No ads or telemetry. Goes online only to check for updates.','Website.zip open in the desktop app. Add or delete files and preview text, images or hex without extracting.','Right-click Photos.zip to open, extract, test, compress or email it. On Windows 11 choose Show more options. RAR creation requires WinRAR.','Drop onto a folder to move or onto an archive to add. Drag files in and out of Explorer.','Browse, extract, test, preview and create ZIP, RAR, 7Z, TAR, TAR.GZ, TAR.ZST, GZ and ZST. Creating RAR requires WinRAR’s Rar.exe. ZIP, 7Z and RAR support AES-256 for creation and extraction.','ZIP, 7Z, GZ and ZST use all cores for packing and unpacking. RAR alone supports volumes, solid archives, recovery records, self-extraction and locking.','Pause, resume or cancel extraction and view speed and time left. Extraction paths stay inside the destination.','The GPU-drawn desktop app, command line and Explorer menu use the Rust archive engine.']
+ },
+ ru:{
+ desc:'Архиватор для Windows 10 и 11',meta:'x64   /   Русский и английский   /   Бесплатно   /   MIT',
+ privacy:'Без рекламы и телеметрии. Интернет нужен только для обновлений.',
+ main:'Что внутри архива',edit:'Добавляйте и удаляйте файлы',preview:'Текст, изображения и HEX-код без распаковки',
+ menu:'Контекстное меню архива',click:'Выбранный файл',win:['В Windows 11','«Показать дополнительные','параметры»'],rar:['Если установлен WinRAR','RAR создаётся через Rar.exe.'],
+ commands:['Открыть в @','Извлечь файлы...','Извлечь в текущую папку','Извлечь в "Photos\\"','Протестировать','','Добавить в архив...','Добавить в "Photos.rar"','Добавить в "Photos.zip"','Добавить в "Photos.7z"','Сжать и отправить по почте...','Сжать в "Photos.rar" и отправить по почте'],
+ drag:'Перетаскивание файлов',drops:[['На папку','Переместить файлы'],['На архив','Добавить файлы'],['Из Проводника','Перетащить в окно'],['В Проводник','Перетащить из архива']],
+ formats:'Поддержка форматов',cols:['Формат','Просмотр','Распаковка','Создание','AES-256'],via:'Rar.exe',notes:['Проверка и предпросмотр доступны для всех форматов.','Для создания RAR нужен Rar.exe из установленного WinRAR.','Шифрование AES-256 доступно при создании и распаковке.'],
+ create:'Создание архива',password:'Защита паролем',cores:'Все ядра процессора',both:'При сжатии и распаковке',only:'Только для RAR',opts:['Разбиение на тома','Непрерывный архив','Данные для восстановления','Самораспаковывающийся архив','Блокировка архива'],requires:'Нужен WinRAR',
+ progress:'Распаковка',actions:'Пауза, продолжение и отмена. Видны скорость и оставшееся время.',safe:'При распаковке файлы остаются в пределах выбранной папки.',
+ parts:'Как устроена программа',roles:['Приложение','Командная строка','Меню Проводника'],engine:'Ядро архиватора',tech:'Rust   /   Отрисовка интерфейса на GPU',
+ alt:['Бесплатный архиватор для Windows 10 и 11 x64. Русский и английский интерфейс, лицензия MIT. Без рекламы и телеметрии. Интернет нужен только для обновлений.','Архив Website.zip. Добавление и удаление файлов, просмотр текста, изображений и шестнадцатеричного кода без распаковки.','Меню Photos.zip в Проводнике. Открытие, распаковка, проверка, сжатие и отправка по почте. В Windows 11 выберите «Показать дополнительные параметры». Для создания RAR нужен WinRAR.','Перетащите файлы на папку для перемещения или на архив для добавления. Можно перетаскивать файлы из Проводника и обратно.','Просмотр, распаковка, проверка и создание ZIP, RAR, 7Z, TAR, TAR.GZ, TAR.ZST, GZ и ZST. Для создания RAR нужен Rar.exe из WinRAR. ZIP, 7Z и RAR поддерживают AES-256 при создании и распаковке.','ZIP, 7Z, GZ и ZST используют все ядра при сжатии и распаковке. Только для RAR доступны тома, непрерывные архивы, данные для восстановления, самораспаковка и блокировка.','Пауза, продолжение и отмена распаковки, скорость и оставшееся время. Файлы не выходят за пределы выбранной папки.','Приложение с отрисовкой на GPU, командная строка и меню Проводника используют общее ядро на Rust.']
+ }
+}

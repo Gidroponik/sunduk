@@ -1,0 +1,271 @@
+use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
+
+/// Supported archive and single-stream compression formats.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ArchiveFormat {
+    Zip,
+    SevenZ,
+    Rar,
+    Tar,
+    TarGz,
+    TarZst,
+    Gz,
+    Zst,
+}
+
+impl ArchiveFormat {
+    /// Human-readable short label for UI and CLI output.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Zip => "ZIP",
+            Self::SevenZ => "7Z",
+            Self::Rar => "RAR",
+            Self::Tar => "TAR",
+            Self::TarGz => "TAR.GZ",
+            Self::TarZst => "TAR.ZST",
+            Self::Gz => "GZ",
+            Self::Zst => "ZST",
+        }
+    }
+
+    /// Standard file extension without leading dot.
+    pub fn extension(self) -> &'static str {
+        match self {
+            Self::Zip => "zip",
+            Self::SevenZ => "7z",
+            Self::Rar => "rar",
+            Self::Tar => "tar",
+            Self::TarGz => "tar.gz",
+            Self::TarZst => "tar.zst",
+            Self::Gz => "gz",
+            Self::Zst => "zst",
+        }
+    }
+
+    /// Whether this format supports creating new archives in Sunduk.
+    pub fn supports_create(self) -> bool {
+        matches!(
+            self,
+            Self::Zip | Self::SevenZ | Self::Tar | Self::TarGz | Self::TarZst | Self::Zst | Self::Gz
+        )
+    }
+
+    /// Whether this format supports AES-256 password encryption on creation.
+    /// Whether entries can be added and removed. The single-file formats have no entries.
+    pub fn supports_update(self) -> bool {
+        matches!(self, Self::Zip | Self::SevenZ | Self::Tar | Self::TarGz | Self::TarZst)
+    }
+
+    pub fn supports_encryption(self) -> bool {
+        matches!(self, Self::Zip | Self::SevenZ)
+    }
+}
+
+/// User-selectable compression levels across supported encoders.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CompressionLevel {
+    Store,
+    Fast,
+    #[default]
+    Normal,
+    Maximum,
+}
+
+impl CompressionLevel {
+    /// Map level to deflate/gzip numeric level (0..=9).
+    pub fn gzip_level(self) -> u32 {
+        match self {
+            Self::Store => 0,
+            Self::Fast => 1,
+            Self::Normal => 6,
+            Self::Maximum => 9,
+        }
+    }
+
+    /// Map level to zip deflate numeric level (0..=9).
+    pub fn zip_level(self) -> i64 {
+        match self {
+            Self::Store => 0,
+            Self::Fast => 1,
+            Self::Normal => 6,
+            Self::Maximum => 9,
+        }
+    }
+
+    /// Map level to Zstandard compression level.
+    pub fn zstd_level(self) -> i32 {
+        match self {
+            Self::Store => 1,
+            Self::Fast => 3,
+            Self::Normal => 7,
+            Self::Maximum => 19,
+        }
+    }
+
+    /// Map level to LZMA2 preset level (0..=9) for 7z.
+    pub fn sevenz_level(self) -> u32 {
+        match self {
+            Self::Store => 0,
+            Self::Fast => 1,
+            Self::Normal => 5,
+            Self::Maximum => 9,
+        }
+    }
+}
+
+/// Extraction target mode matching WinRAR / Explorer ergonomics.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "mode", content = "path", rename_all = "snake_case")]
+pub enum ExtractTarget {
+    /// Extract directly into the archive's parent directory.
+    Here,
+    /// Extract into a subfolder named after the archive stem.
+    ToFolder,
+    /// Extract into a caller-specified directory.
+    Custom(PathBuf),
+}
+
+/// Single entry inside an archive.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArchiveEntry {
+    /// Normalized forward-slash path inside the archive (e.g. "src/main.rs").
+    pub path: String,
+    /// File or folder display name (last path segment).
+    pub name: String,
+    /// Parent directory inside the archive (empty string for root).
+    pub parent: String,
+    pub is_dir: bool,
+    pub size: u64,
+    pub compressed_size: Option<u64>,
+    /// Savings ratio percentage (0.0..=100.0) when packed size is known.
+    pub ratio: Option<f64>,
+    /// ISO-8601 UTC timestamp if present in archive metadata.
+    pub modified: Option<String>,
+    pub encrypted: bool,
+    pub method: Option<String>,
+    pub crc32: Option<u32>,
+}
+
+/// Archive summary returned when opening/listing an archive.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArchiveListing {
+    pub archive_path: PathBuf,
+    pub format: ArchiveFormat,
+    pub format_label: String,
+    pub archive_size: u64,
+    pub total_uncompressed: u64,
+    pub total_compressed: u64,
+    pub entry_count: usize,
+    pub folder_count: usize,
+    pub has_encrypted_entries: bool,
+    pub entries: Vec<ArchiveEntry>,
+}
+
+/// Options for creating a new archive.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateOptions {
+    pub inputs: Vec<PathBuf>,
+    pub output_path: PathBuf,
+    pub format: ArchiveFormat,
+    pub level: CompressionLevel,
+    pub password: Option<String>,
+    /// Number of worker threads (0 = automatic via rayon/num_cpus).
+    pub threads: usize,
+}
+
+/// Options for changing an existing archive.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateOptions {
+    pub archive_path: PathBuf,
+    /// Files and folders to add. They replace entries with the same path.
+    pub inputs: Vec<PathBuf>,
+    /// Folder inside the archive that receives them. An empty one means the root.
+    pub folder: String,
+    /// Normalized entry paths to remove. A folder stands for everything in it.
+    pub delete: Vec<String>,
+    pub level: CompressionLevel,
+    /// Password of the archive. New files are encrypted with it too.
+    pub password: Option<String>,
+    /// Number of worker threads (0 = automatic).
+    pub threads: usize,
+}
+
+/// Options for extracting an archive.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExtractOptions {
+    pub archive_path: PathBuf,
+    pub target: ExtractTarget,
+    pub password: Option<String>,
+    /// Optional subset of normalized archive entry paths; empty means extract all.
+    pub selected_entries: Vec<String>,
+    pub overwrite: bool,
+}
+
+/// Result summary after an extraction or creation operation.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OperationSummary {
+    pub output_path: PathBuf,
+    pub format: ArchiveFormat,
+    pub files_processed: u64,
+    pub bytes_processed: u64,
+    pub elapsed_ms: u64,
+    pub average_speed_mb_s: f64,
+}
+
+/// Result of archive integrity testing.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestSummary {
+    pub archive_path: PathBuf,
+    pub format: ArchiveFormat,
+    pub files_tested: u64,
+    pub bytes_verified: u64,
+    pub elapsed_ms: u64,
+    pub ok: bool,
+}
+
+/// In-app preview payload for a single archive entry.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum PreviewContent {
+    Text {
+        text: String,
+        language: String,
+        truncated: bool,
+        total_size: u64,
+    },
+    Image {
+        mime: String,
+        /// In JSON this is the text field `base64_data`.
+        #[serde(rename = "base64_data", with = "as_base64")]
+        data: Vec<u8>,
+        size: u64,
+    },
+    Binary {
+        size: u64,
+        hex_head: String,
+        message: String,
+    },
+}
+
+mod as_base64 {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    use serde::{de::Error, Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(data: &[u8], serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(&STANDARD.encode(data))
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<u8>, D::Error> {
+        STANDARD.decode(String::deserialize(deserializer)?).map_err(D::Error::custom)
+    }
+}

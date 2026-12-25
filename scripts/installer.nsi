@@ -1,14 +1,14 @@
-; RustyRAR Windows Installer (per-user NSIS script — no UAC required)
+; Sunduk Windows Installer (per-user NSIS script — no UAC required)
 Unicode True
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "0.3.9"
+  !define APP_VERSION "0.4.0"
 !endif
 !ifndef OUT_FILE
-  !define OUT_FILE "..\target\release\RustyRAR-v${APP_VERSION}-windows-x64-setup.exe"
+  !define OUT_FILE "..\target\release\Sunduk-windows-x64-setup.exe"
 !endif
 
 ; GNU-toolchain builds can import libwinpthread-1.dll, which Windows does not ship.
@@ -16,29 +16,28 @@ Unicode True
 !ifndef WINPTHREAD_DLL
   !define WINPTHREAD_DLL "..\target\release\libwinpthread-1.dll"
 !endif
-!system 'findstr /M /L /C:"libwinpthread-1.dll" "..\target\release\rustyrar-desktop.exe" "..\target\release\rustyrar.exe"' WINPTHREAD_CHECK
+!system 'findstr /M /L /C:"libwinpthread-1.dll" "..\target\release\sunduk-desktop.exe" "..\target\release\sunduk.exe"' WINPTHREAD_CHECK
 !if ${WINPTHREAD_CHECK} == 0
   !define BUNDLE_WINPTHREAD
 !endif
 
-!define APP_NAME "RustyRAR"
-!define APP_PUBLISHER "Sujalx7"
-!define APP_URL "https://github.com/Sujalx77/Rustyrar"
-!define APP_EXE "rustyrar-desktop.exe"
-!define UNINSTALL_REG "Software\Microsoft\Windows\CurrentVersion\Uninstall\RustyRAR"
+!define APP_NAME "Sunduk"
+!define APP_PUBLISHER "Sunduk"
+!define APP_EXE "sunduk-desktop.exe"
+!define UNINSTALL_REG "Software\Microsoft\Windows\CurrentVersion\Uninstall\Sunduk"
 
 Name "${APP_NAME} ${APP_VERSION}"
 OutFile "${OUT_FILE}"
-InstallDir "$LOCALAPPDATA\Programs\RustyRAR"
+InstallDir "$LOCALAPPDATA\Programs\Sunduk"
 InstallDirRegKey HKCU "${UNINSTALL_REG}" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 
-!define MUI_ICON "..\desktop\src-tauri\icons\icon.ico"
-!define MUI_UNICON "..\desktop\src-tauri\icons\icon.ico"
+!define MUI_ICON "..\assets\icon.ico"
+!define MUI_UNICON "..\assets\icon.ico"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${APP_EXE}"
-!define MUI_FINISHPAGE_RUN_TEXT "Launch ${APP_NAME}"
+!define MUI_FINISHPAGE_RUN_TEXT "$(LAUNCH_TEXT)"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
@@ -50,6 +49,37 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_INSTFILES
 
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "Russian"
+
+LangString LAUNCH_TEXT ${LANG_ENGLISH} "Launch ${APP_NAME}"
+LangString NAME_SecDesktop ${LANG_ENGLISH} "Desktop shortcut"
+LangString NAME_SecContext ${LANG_ENGLISH} "Windows Explorer context menu"
+LangString DESC_SecCore ${LANG_ENGLISH} "Installs Sunduk Desktop and CLI to your user Programs folder and adds Sunduk to the Start Menu."
+LangString DESC_SecDesktop ${LANG_ENGLISH} "Creates a Desktop shortcut for quick access."
+LangString DESC_SecContext ${LANG_ENGLISH} "Adds a 'Sunduk' submenu with all commands to the right-click menu of Windows Explorer."
+
+LangString LAUNCH_TEXT ${LANG_RUSSIAN} "Запустить ${APP_NAME}"
+LangString NAME_SecDesktop ${LANG_RUSSIAN} "Ярлык на рабочем столе"
+LangString NAME_SecContext ${LANG_RUSSIAN} "Меню Проводника Windows"
+LangString DESC_SecCore ${LANG_RUSSIAN} "Устанавливает Sunduk и консольную версию в папку программ пользователя и добавляет ярлык в меню Пуск."
+LangString DESC_SecDesktop ${LANG_RUSSIAN} "Создаёт ярлык на рабочем столе."
+LangString DESC_SecContext ${LANG_RUSSIAN} "Добавляет подменю Sunduk в меню правой кнопки мыши в Проводнике."
+
+; Explorer keeps the library of its menu open. Windows still lets it be renamed, so the old one
+; moves to the temporary folder, or stays under another name if that folder is on another drive.
+; Deleting it at the next restart would need an administrator.
+!macro RemoveShellLibrary
+  Delete "$INSTDIR\sunduk_shell.dll.old*"
+  Delete "$INSTDIR\sunduk_shell.dll"
+  ${If} ${FileExists} "$INSTDIR\sunduk_shell.dll"
+    System::Call 'kernel32::GetTickCount() i .r9'
+    Rename "$INSTDIR\sunduk_shell.dll" "$TEMP\sunduk_shell.dll.old$9"
+    ${If} ${FileExists} "$INSTDIR\sunduk_shell.dll"
+      Rename "$INSTDIR\sunduk_shell.dll" "$INSTDIR\sunduk_shell.dll.old$9"
+    ${EndIf}
+  ${EndIf}
+  ClearErrors
+!macroend
 
 Section "!${APP_NAME} (Core Application)" SecCore
   SectionIn RO
@@ -58,16 +88,17 @@ Section "!${APP_NAME} (Core Application)" SecCore
   nsExec::ExecToLog 'taskkill /F /IM "${APP_EXE}"'
 
   SetOutPath "$INSTDIR"
-  File "..\target\release\rustyrar-desktop.exe"
-  File "..\target\release\rustyrar.exe"
+  File "..\target\release\sunduk-desktop.exe"
+  File "..\target\release\sunduk.exe"
+  !insertmacro RemoveShellLibrary
+  File "..\target\release\sunduk_shell.dll"
   !ifdef BUNDLE_WINPTHREAD
     File "/oname=libwinpthread-1.dll" "${WINPTHREAD_DLL}"
   !endif
   File "..\README.md"
-
-  SetOutPath "$INSTDIR\scripts"
-  File "install-context-menu.ps1"
-  File "uninstall-context-menu.ps1"
+  File "..\README.ru.md"
+  File "..\LICENSE"
+  File "/oname=LICENSE-UnRAR.txt" "..\licenses\UnRAR.txt"
 
   ; Start Menu shortcuts
   CreateDirectory "$SMPROGRAMS\${APP_NAME}"
@@ -84,7 +115,6 @@ Section "!${APP_NAME} (Core Application)" SecCore
   WriteRegStr HKCU "${UNINSTALL_REG}" "DisplayName" "${APP_NAME}"
   WriteRegStr HKCU "${UNINSTALL_REG}" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "${UNINSTALL_REG}" "Publisher" "${APP_PUBLISHER}"
-  WriteRegStr HKCU "${UNINSTALL_REG}" "URLInfoAbout" "${APP_URL}"
   WriteRegStr HKCU "${UNINSTALL_REG}" "DisplayIcon" "$INSTDIR\${APP_EXE},0"
   WriteRegStr HKCU "${UNINSTALL_REG}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_REG}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -96,17 +126,13 @@ Section "!${APP_NAME} (Core Application)" SecCore
   WriteRegDWORD HKCU "${UNINSTALL_REG}" "EstimatedSize" "$0"
 SectionEnd
 
-Section "Desktop Shortcut" SecDesktop
+Section "$(NAME_SecDesktop)" SecDesktop
   CreateShortCut "$DESKTOP\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0
 SectionEnd
 
-Section "Windows Explorer Context Menu" SecContext
-  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\scripts\install-context-menu.ps1" -ExecutablePath "$INSTDIR\${APP_EXE}"'
+Section "$(NAME_SecContext)" SecContext
+  nsExec::ExecToLog '"$INSTDIR\${APP_EXE}" explorer-menu on'
 SectionEnd
-
-LangString DESC_SecCore ${LANG_ENGLISH} "Installs RustyRAR Desktop and CLI to your user Programs folder and adds RustyRAR to the Start Menu."
-LangString DESC_SecDesktop ${LANG_ENGLISH} "Creates a Desktop shortcut for quick access."
-  LangString DESC_SecContext ${LANG_ENGLISH} "Adds a 'RustyRAR' submenu to Windows Explorer right-click menus."
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} $(DESC_SecCore)
@@ -116,21 +142,22 @@ LangString DESC_SecDesktop ${LANG_ENGLISH} "Creates a Desktop shortcut for quick
 
 Section "Uninstall"
   nsExec::ExecToLog 'taskkill /F /IM "${APP_EXE}"'
-  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\scripts\uninstall-context-menu.ps1"'
+  nsExec::ExecToLog '"$INSTDIR\${APP_EXE}" explorer-menu off'
 
   Delete "$DESKTOP\${APP_NAME}.lnk"
   Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"
   Delete "$SMPROGRAMS\${APP_NAME}\Uninstall ${APP_NAME}.lnk"
   RMDir "$SMPROGRAMS\${APP_NAME}"
 
-  Delete "$INSTDIR\rustyrar-desktop.exe"
-  Delete "$INSTDIR\rustyrar.exe"
+  Delete "$INSTDIR\sunduk-desktop.exe"
+  Delete "$INSTDIR\sunduk.exe"
+  !insertmacro RemoveShellLibrary
   Delete "$INSTDIR\libwinpthread-1.dll"
   Delete "$INSTDIR\README.md"
+  Delete "$INSTDIR\README.ru.md"
+  Delete "$INSTDIR\LICENSE"
+  Delete "$INSTDIR\LICENSE-UnRAR.txt"
   Delete "$INSTDIR\Uninstall.exe"
-  Delete "$INSTDIR\scripts\install-context-menu.ps1"
-  Delete "$INSTDIR\scripts\uninstall-context-menu.ps1"
-  RMDir "$INSTDIR\scripts"
   RMDir "$INSTDIR"
 
   DeleteRegKey HKCU "${UNINSTALL_REG}"

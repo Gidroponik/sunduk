@@ -1,0 +1,16 @@
+[package]
+name = "sunduk-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "sunduk"
+path = "src/main.rs"
+
+[dependencies]
+sunduk-core = { path = "../sunduk-core" }
+clap.workspace = true
+serde_json.workspace = true

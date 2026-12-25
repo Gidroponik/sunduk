@@ -1,0 +1,31 @@
+#pragma code_page(65001)
+
+// The numbers are those of `Picture` in src/items.rs.
+1 ICON "icons/app.ico"
+2 ICON "icons/add.ico"
+3 ICON "icons/archive.ico"
+4 ICON "icons/extract.ico"
+5 ICON "icons/mail.ico"
+6 ICON "icons/open.ico"
+7 ICON "icons/test.ico"
+
+1 VERSIONINFO
+FILEVERSION APP_VERSION_NUMBERS
+PRODUCTVERSION APP_VERSION_NUMBERS
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Sunduk menu for Windows Explorer"
+            VALUE "ProductName", "Sunduk"
+            VALUE "OriginalFilename", "sunduk_shell.dll"
+            VALUE "FileVersion", APP_VERSION
+            VALUE "ProductVersion", APP_VERSION
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

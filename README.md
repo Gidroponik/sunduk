@@ -1,189 +1,125 @@
-<p align="center"><img src=".github/assets/logo.png" width="104" alt="RustyRAR logo"></p>
-
-<h1 align="center">RustyRAR</h1>
-
-<p align="center"><b>A fast, memory-safe archive manager for Windows and Linux.</b><br>
-Written in Rust. <a href="#linux">Build the native Linux app</a>.</p>
+<p align="center"><img src=".github/assets/en/01-banner.png" alt="Free MIT-licensed archive manager for Windows 10 and 11 x64, in English and Russian. No ads or telemetry. Goes online only to check for updates."></p>
 
 <p align="center">
-  <a href="https://github.com/Sujalx77/Rustyrar/releases/latest"><img src="https://img.shields.io/github/v/release/Sujalx77/Rustyrar?label=version&color=c2410c" alt="Latest release"></a>
-  <a href="https://github.com/Sujalx77/Rustyrar/releases"><img src="https://img.shields.io/github/downloads/Sujalx77/Rustyrar/total?label=downloads&color=c2410c" alt="Total downloads"></a>
-  <a href="https://github.com/Sujalx77/Rustyrar/stargazers"><img src="https://img.shields.io/github/stars/Sujalx77/Rustyrar?style=flat&label=stars&color=c2410c" alt="GitHub stars"></a>
-  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-c2410c" alt="Windows 10 and 11">
-  <img src="https://img.shields.io/badge/Rust-Tauri%20v2-c2410c" alt="Built with Rust and Tauri v2">
-  <img src="https://img.shields.io/badge/license-MIT-c2410c" alt="MIT license">
+  <a href="https://github.com/Gidroponik/sunduk/releases/latest"><img src="https://img.shields.io/github/v/release/Gidroponik/sunduk?label=version&color=098265" alt="Latest release"></a>
+  <a href="https://github.com/Gidroponik/sunduk/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/Gidroponik/sunduk/release.yml?branch=main&label=build" alt="build"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-105acb" alt="Windows 10, 11">
+  <img src="https://img.shields.io/badge/Rust-GPUI-985319" alt="Rust, GPUI">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-098265" alt="MIT"></a>
 </p>
 
-<p align="center">
-  <img src=".github/assets/hero.png" alt="RustyRAR browsing a ZIP archive with compression ratios, archive scope filters, and action toolbar">
-</p>
+<p align="center"><b>English</b> · <a href="README.ru.md">Русский</a></p>
 
-<div align="center">
+**Sunduk** (Russian for "chest") opens, creates and changes archives on Windows. It looks familiar if you know WinRAR, is written in Rust and draws its window on the GPU.
 
-### Download
+## Download
 
-| | Windows x64 |
+| | |
 | --- | --- |
-| **Installer (Recommended)** | [RustyRAR-v0.3.1-windows-x64-setup.exe](https://github.com/Sujalx77/Rustyrar/releases/latest/download/RustyRAR-v0.3.1-windows-x64-setup.exe) |
-| **Portable Bundle** | [RustyRAR-v0.3.1-windows-x64.zip](https://github.com/Sujalx77/Rustyrar/releases/latest/download/RustyRAR-v0.3.1-windows-x64.zip) |
-| **GUI Binary Only** | [rustyrar-desktop.exe](https://github.com/Sujalx77/Rustyrar/releases/latest/download/rustyrar-desktop.exe) |
-| **CLI Binary Only** | [rustyrar.exe](https://github.com/Sujalx77/Rustyrar/releases/latest/download/rustyrar.exe) |
+| **[Installer](https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-setup.exe)** | Adds the Start menu shortcut and the Explorer submenu. Needs no administrator rights. |
+| **[Portable version](https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-portable.zip)** | Unpack it anywhere and start `sunduk-desktop.exe`. Includes the command line. |
 
-[All releases](https://github.com/Sujalx77/Rustyrar/releases) · [SHA-256 checksums](https://github.com/Sujalx77/Rustyrar/releases/latest/download/SHA256SUMS.txt)
+[All releases](https://github.com/Gidroponik/sunduk/releases) · [SHA-256 checksums](https://github.com/Gidroponik/sunduk/releases/latest/download/SHA256SUMS.txt)
 
-</div>
+> [!NOTE]
+> The files are not signed, so Windows may show "Windows protected your PC". Choose **More info → Run anyway**, or check the SHA-256 first.
+
+## What it does
+
+- **Opens** ZIP, RAR, 7Z, TAR, TAR.GZ, TAR.ZST, GZ and ZST, and shows text, images and hex without extracting.
+- **Changes** archives: add files to an existing one or delete them from it.
+- **Drags and drops** files onto folders and archives, in from Explorer and back out.
+- **Lives in Explorer**: a submenu with the name of the file you clicked.
+- **Uses all processor cores** for ZIP, 7Z, GZ and ZST.
+- **Protects** with AES-256 passwords and keeps extracted files inside the folder you chose.
+- **Speaks** English and Russian.
+
+<p align="center"><img src=".github/assets/en/02-window.png" alt="Website.zip open in the desktop app. Add or delete files and preview text, images or hex without extracting."></p>
+
+## In Explorer
+
+<p align="center"><img src=".github/assets/en/03-explorer.png" alt="Right-click Photos.zip to open, extract, test, compress or email it. On Windows 11 choose Show more options. RAR creation requires WinRAR."></p>
+
+Turn the submenu on or off in **Options → Settings**. The portable version has it off until you turn it on.
+
+## Drag and drop
+
+<p align="center"><img src=".github/assets/en/04-drag.png" alt="Drop onto a folder to move or onto an archive to add. Drag files in and out of Explorer."></p>
+
+## Formats
+
+<p align="center"><img src=".github/assets/en/05-formats.png" alt="Browse, extract, test, preview and create ZIP, RAR, 7Z, TAR, TAR.GZ, TAR.ZST, GZ and ZST. Creating RAR requires WinRAR’s Rar.exe. ZIP, 7Z and RAR support AES-256 for creation and extraction."></p>
 
 > [!IMPORTANT]
-> RustyRAR is published only here on [GitHub Releases](https://github.com/Sujalx77/Rustyrar/releases). The installer runs per-user without requiring administrator privileges, adds Start Menu shortcuts, registers **"Open with RustyRAR"** in Windows Explorer, and supports **in-app one-click updates**.
+> RAR is a closed format. Sunduk reads `.rar` by itself, but creates and changes such files only through `Rar.exe` of a WinRAR you have installed.
 
-<table align="center">
-  <tr>
-    <td align="center" width="25%"><h3>8+</h3>archive formats<br><sub>ZIP, RAR, 7Z, TAR, GZ, ZST</sub></td>
-    <td align="center" width="25%"><h3>1 MB</h3>buffered ZIP I/O<br><sub>+ Rayon &amp; multi-threaded Zstd</sub></td>
-    <td align="center" width="25%"><h3>AES-256</h3>encrypted archives<br><sub>create &amp; extract safely</sub></td>
-    <td align="center" width="25%"><h3>0</h3>ads, popups, or telemetry<br><sub>free and open source</sub></td>
-  </tr>
-</table>
+<p align="center"><img src=".github/assets/en/06-create.png" alt="ZIP, 7Z, GZ and ZST use all cores for packing and unpacking. RAR alone supports volumes, solid archives, recovery records, self-extraction and locking."></p>
 
-## Standalone Extraction Box
+<p align="center"><img src=".github/assets/en/07-progress.png" alt="Pause, resume or cancel extraction and view speed and time left. Extraction paths stay inside the destination."></p>
 
-Right-click any archive in Windows Explorer and choose **Extract Here**, **Extract to Folder**, or **Compress with RustyRAR** to launch a compact, WinRAR-style progress box without opening the full window — complete with **Elapsed time**, **Time left (ETA)**, live **Speed**, **Background**, **Pause / Resume**, and **Cancel**.
+## Command line
 
-<p align="center">
-  <img src=".github/assets/extract-box.png" width="44%" alt="RustyRAR standalone compact extraction progress window">
-  &nbsp;&nbsp;
-  <img src=".github/assets/extract-done.png" width="44%" alt="RustyRAR standalone extraction completed window">
-</p>
-
-## Why RustyRAR
-
-- **Clean, non-freezing UI.** Compression, extraction, previews, and integrity checks run off the UI thread with instant **Pause / Resume** and cooperative **Cancel**.
-- **Built-in one-click updates.** RustyRAR checks GitHub Releases silently on startup, notifies you in the title bar when a new version is available, and updates itself in-place from **Settings -> Updates**.
-- **Supported archives only.** The disk browser hides unrelated files (images, videos, etc.) so folders stay focused on archives you can open and extract.
-- **Quick Look preview.** Inspect text, source code, images, or binary hex dumps right inside an archive before extracting.
-- **Drag and drop both ways.** Drop archives to open them, drop files/folders to compress them, or drag selected archive entries straight out to Windows Explorer.
-- **Zip-Slip protection.** Every extracted path is strictly sanitized against `..`, drive letters, UNC paths, NUL bytes, Windows reserved device names, and escaping symlinks.
-- **Native Windows shell integration.** Reversible per-user (HKCU) right-click menu entries (**Open with RustyRAR**, **Extract Here**, **Extract to Folder**, **Compress with RustyRAR**) plus registration inside Windows' native **Open with...** dialog.
-
-## Supported Formats
-
-| Format | Browse & Preview | Extract | Create | AES-256 Encryption |
-| --- | :---: | :---: | :---: | :---: |
-| `.zip` | Yes | Yes | Yes | Create & Extract |
-| `.7z` | Yes | Yes | Yes | Create & Extract |
-| `.rar` | Yes | Yes | Extract-only* | Extract |
-| `.tar` | Yes | Yes | Yes | - |
-| `.tar.gz` / `.tgz` | Yes | Yes | Yes | - |
-| `.tar.zst` / `.tzst` | Yes | Yes | Yes | - |
-| `.gz` | Yes | Yes | Yes | - |
-| `.zst` | Yes | Yes | Yes | - |
-
-<sub>*RAR creation uses a proprietary format; use `.7z` or `.zip` when creating archives.</sub>
-
-## Desktop vs CLI
-
-Both executables share the same Rust engine (`rustyrar-core`):
-
-- **`rustyrar-desktop.exe`** — Visual desktop explorer, preview pane, drag-and-drop, standalone extraction box, themes (Light / Dark / Soft Gray), and built-in updater.
-- **`rustyrar.exe`** — Fast, zero-dependency terminal CLI for scripts and automation.
+`sunduk.exe` is made for scripts and uses the same engine:
 
 ```powershell
-rustyrar.exe list bundle.zip
-rustyrar.exe create backup.zip .\folder --level maximum --password "secret"
-rustyrar.exe extract bundle.7z --to-folder
-rustyrar.exe extract bundle.rar --here
-rustyrar.exe test bundle.zip
+sunduk.exe list bundle.zip
+sunduk.exe create backup.zip .\folder --level maximum --password "secret"
+sunduk.exe extract bundle.7z --to-folder
+sunduk.exe extract bundle.rar --here
+sunduk.exe test bundle.zip
 ```
 
-## Workspace Layout
+<details>
+<summary><b>Questions</b></summary>
 
-```text
-crates/rustyrar-core   Standalone Rust archive, encryption & security engine
-crates/rustyrar-cli    Standalone command-line tool (rustyrar.exe)
-desktop/               Tauri v2 + React + TypeScript + Tailwind + shadcn/ui + GSAP GUI
-scripts/               NSIS Windows installer & HKCU context menu scripts
-design-system/         Color, spacing, and typography tokens
-docs/                  Brand guidelines
-```
+**Does it go online?** Only to ask GitHub for a new version. **Install** then downloads and installs it. In the portable version the button opens the download page.
 
-## Building from Source
+**Where are the settings?** In `%LOCALAPPDATA%\Sunduk`. This also goes for the portable version.
 
-### Linux
+**Where is the submenu on Windows 11?** Under **Show more options**, or right-click with <kbd>Shift</kbd>.
 
-The native desktop app uses eframe on Wayland or X11. It has its own Cargo
-workspace. Build it from the repository root with stable Rust, a C/C++ toolchain,
-pkg-config and the development files for bzip2 and xkbcommon. At runtime use
-an OpenGL driver and xdg-desktop-portal with a file chooser backend (e.g.
-xdg-desktop-portal-kde on Plasma). Windows Explorer integration and the Windows
-installer updater are unavailable on Linux.
+**I had RustyRAR. What happens to it?** Sunduk takes over its language, recent archives and favorites. An installed RustyRAR stays until you remove it.
 
-```sh
-cargo build --release --locked --manifest-path crates/rustyrar-native/Cargo.toml
-cargo build --release --locked -p rustyrar-cli
-crates/rustyrar-native/target/release/rustyrar-desktop
-```
+</details>
 
-For optional desktop integration, ensure `~/.local/bin` is on your desktop
-session's PATH. These commands add a launcher and an **Open With** entry.
+## How it is built
 
-```sh
-install -Dm755 crates/rustyrar-native/target/release/rustyrar-desktop ~/.local/bin/rustyrar-desktop
-install -Dm755 target/release/rustyrar ~/.local/bin/rustyrar
-install -Dm644 desktop/src-tauri/icons/128x128.png ~/.local/share/icons/hicolor/128x128/apps/dev.rustyrar.app.png
-install -Dm644 scripts/dev.rustyrar.app.desktop ~/.local/share/applications/dev.rustyrar.app.desktop
-update-desktop-database ~/.local/share/applications
-```
+<p align="center"><img src=".github/assets/en/08-architecture.png" alt="The GPU-drawn desktop app, command line and Explorer menu use the Rust archive engine."></p>
 
-Run the core tests and, in a graphical session, the native ZIP round-trip test.
-The latter opens and closes two progress windows.
+| Folder | What is in it |
+| --- | --- |
+| `crates/sunduk-core` | Archive engine |
+| `crates/sunduk-native` | Desktop app, `sunduk-desktop.exe` |
+| `crates/sunduk-cli` | Command line, `sunduk.exe` |
+| `crates/sunduk-shell` | Explorer submenu, `sunduk_shell.dll` |
+| `scripts` | Installer |
+| `design` | Source of the icon and of these pictures |
 
-```sh
-cargo test --locked -p rustyrar-core -p rustyrar-cli
-cargo test --release --locked --manifest-path crates/rustyrar-native/Cargo.toml --test linux -- --ignored
-```
+<details>
+<summary><b>Building it yourself</b></summary>
 
-### Windows (Tauri)
-
-Requires Windows 10/11, Rust (stable), Node.js, and optionally NSIS 3.x for the installer:
+You need Windows 10 or 11 and [rustup](https://rustup.rs), which installs the compiler version from `rust-toolchain.toml` by itself. The installer also needs NSIS 3.
 
 ```powershell
-cd desktop
-npm install
-npm run build
-cd ..
+git clone https://github.com/Gidroponik/sunduk.git
+cd sunduk
 cargo test --workspace
-cargo build --release -p rustyrar-cli -p rustyrar-desktop
+cargo build --release -p sunduk-cli -p sunduk-native -p sunduk-shell
 makensis scripts\installer.nsi
 ```
 
-Builds made with the GNU toolchain (`x86_64-pc-windows-gnu`) may need
-`libwinpthread-1.dll`. The installer script detects this and bundles the DLL.
-Copy it from the `bin` folder of the MinGW toolchain you built with to
-`target\release` first, or pass its full path:
+Keep `sunduk_shell.dll` next to the program: it makes the submenu. Without it there is a simpler one.
+
+Builds with the GNU toolchain may need `libwinpthread-1.dll`. The installer script detects this and takes the DLL from `target\release` or from a path you give:
 
 ```powershell
 makensis "/DWINPTHREAD_DLL=C:\msys64\ucrt64\bin\libwinpthread-1.dll" scripts\installer.nsi
 ```
 
-## Star History
+`node design/src/build.cjs` draws the pictures again.
 
-<a href="https://www.star-history.com/?repos=sujalx77%2Frustyrar&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=sujalx77/rustyrar&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=sujalx77/rustyrar&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=sujalx77/rustyrar&type=date&legend=top-left" />
- </picture>
-</a>
+</details>
 
-## Privacy
+## Credits and license
 
-RustyRAR runs 100% offline with zero accounts, analytics, or telemetry. It connects online only to check `github.com/Sujalx77/Rustyrar/releases/latest` for updates (and to download the official installer when you click **Update now**).
-
-## Acknowledgements
-
-UI structure, spacing rhythm, and surface tokens are inspired by [Arke](https://github.com/Koimsurai/Arke). Built with Rust, Tauri v2, React, Tailwind CSS, shadcn/ui, GSAP, `zip`, `flate2`, `tar`, `sevenz-rust`, `zstd`, `unrar`, and `rayon`.
-
-## Author & License
-
-- **Author:** [Sujalx7](https://github.com/Sujalx77)
-- **License:** MIT
+Sunduk is based on [RustyRAR](https://github.com/Sujalx77/Rustyrar) by [Sujalx7](https://github.com/Sujalx77) and is published under the same [MIT license](LICENSE). RAR files are read with the UnRAR code by Alexander Roshal under [its own license](licenses/UnRAR.txt). Sunduk is not connected with WinRAR or RARLAB.

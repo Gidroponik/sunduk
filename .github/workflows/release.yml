@@ -1,144 +1,106 @@
-name: Release
+name: Build
 
+# Every change is tested. A tag such as v0.4.0 also publishes a release.
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-windows:
+  build:
     runs-on: windows-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+      # The version is set in rust-toolchain.toml.
+      - name: Set up Rust
+        run: rustup show active-toolchain || rustup toolchain install
 
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            . -> target
-            crates/rustyrar-native -> target
+      - uses: Swatinem/rust-cache@v2
 
-      - name: Resolve version
-        id: version
+      - name: Check that the tag is the version
+        if: github.ref_type == 'tag'
         shell: pwsh
         run: |
-          if ("${{ github.ref_type }}" -eq "tag") {
-            $ver = "${{ github.ref_name }}".TrimStart("v")
-          } else {
-            $match = Select-String -Path "crates/rustyrar-native/Cargo.toml" -Pattern '^version\s*=\s*"([^"]+)"'
-            $ver = $match.Matches[0].Groups[1].Value
+          $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne "${{ github.ref_name }}") { throw "Cargo.toml has version $version" }
+
+      - name: Test
+        run: cargo test --locked --workspace
+
+      - name: Build
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        run: cargo build --release --locked -p sunduk-cli -p sunduk-native -p sunduk-shell
+
+      - name: Pack
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress }
+          $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+          & $makensis "/DAPP_VERSION=$version" scripts\installer.nsi
+          if ($LASTEXITCODE) { throw "makensis failed" }
+
+          $portable = New-Item -ItemType Directory portable\Sunduk
+          Copy-Item target\release\sunduk-desktop.exe, target\release\sunduk.exe, target\release\sunduk_shell.dll, README.md, README.ru.md, LICENSE $portable
+          Copy-Item licenses\UnRAR.txt $portable\LICENSE-UnRAR.txt
+
+          New-Item -ItemType Directory dist
+          Copy-Item target\release\Sunduk-windows-x64-setup.exe dist
+          Compress-Archive $portable dist\Sunduk-windows-x64-portable.zip
+          Get-ChildItem dist | Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
+            Out-File dist\SHA256SUMS.txt -Encoding ascii
+
+      - name: Try the installer
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $folder = "$env:LOCALAPPDATA\Programs\Sunduk"
+          $menu = "HKCU:\Software\Classes\*\shellex\ContextMenuHandlers\Sunduk"
+          $setup = Start-Process dist\Sunduk-windows-x64-setup.exe /S -Wait -PassThru
+          if ($setup.ExitCode) { throw "The installer failed: $($setup.ExitCode)" }
+          foreach ($file in "sunduk-desktop.exe", "sunduk.exe", "sunduk_shell.dll", "LICENSE", "Uninstall.exe") {
+            if (-not (Test-Path "$folder\$file")) { throw "$file is not installed" }
           }
-          echo "version=$ver" >> $env:GITHUB_OUTPUT
+          if (-not (Test-Path -LiteralPath $menu)) { throw "No menu in Explorer" }
+          & "$folder\sunduk.exe" create try.zip README.md
+          & "$folder\sunduk.exe" test try.zip
+          if ($LASTEXITCODE) { throw "The installed program does not work" }
 
-      - name: Build rustyrar-cli
-        run: cargo build --release -p rustyrar-cli
+          Start-Process "$folder\Uninstall.exe" "/S _?=$folder" -Wait
+          if (Test-Path "$folder\sunduk-desktop.exe") { throw "The program is still there" }
+          if (Test-Path -LiteralPath $menu) { throw "The menu is still there" }
 
-      - name: Build rustyrar-native
-        run: cargo build --release --manifest-path crates/rustyrar-native/Cargo.toml
-
-      - name: Stage binaries for NSIS
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "target/release" | Out-Null
-          Copy-Item "crates/rustyrar-native/target/release/rustyrar-desktop.exe" "target/release/rustyrar-desktop.exe" -Force
-
-      - name: Install NSIS
-        shell: pwsh
-        run: |
-          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
-            choco install nsis -y --no-progress
-            $nsisBin = "${env:ProgramFiles(x86)}\NSIS"
-            if (Test-Path $nsisBin) {
-              echo "$nsisBin" >> $env:GITHUB_PATH
-            }
-          }
-
-      - name: Build Windows installer (NSIS)
-        shell: pwsh
-        run: |
-          $ver = "${{ steps.version.outputs.version }}"
-          makensis "/DAPP_VERSION=$ver" "/DOUT_FILE=..\target\release\RustyRAR-v$ver-windows-x64-setup.exe" "scripts\installer.nsi"
-
-      - name: Upload Windows installer artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         with:
-          name: windows-installer
-          path: target/release/RustyRAR-v${{ steps.version.outputs.version }}-windows-x64-setup.exe
-          if-no-files-found: error
-
-  build-macos:
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: crates/rustyrar-native -> target
-
-      - name: Resolve version
-        id: version
-        run: |
-          if [[ "${{ github.ref_type }}" == "tag" ]]; then
-            VER="${GITHUB_REF_NAME#v}"
-          else
-            VER="$(sed -n 's/^version = "\([^"]*\)"/\1/p' crates/rustyrar-native/Cargo.toml | head -n 1)"
-          fi
-          echo "version=$VER" >> "$GITHUB_OUTPUT"
-          echo "arch=$(uname -m)" >> "$GITHUB_OUTPUT"
-
-      - name: Build RustyRAR.app with Finder Sync Extension
-        run: |
-          chmod +x macos/build-app.sh
-          ./macos/build-app.sh
-
-      - name: Package DMG
-        run: |
-          VER="${{ steps.version.outputs.version }}"
-          ARCH="${{ steps.version.outputs.arch }}"
-          STAGING="$(mktemp -d)"
-          cp -R "crates/rustyrar-native/target/release/RustyRAR.app" "$STAGING/RustyRAR.app"
-          ln -s /Applications "$STAGING/Applications"
-          mkdir -p "target/release"
-          hdiutil create \
-            -volname "RustyRAR" \
-            -srcfolder "$STAGING" \
-            -ov -format UDZO \
-            "target/release/RustyRAR-v${VER}-macos-${ARCH}.dmg"
-          rm -rf "$STAGING"
-
-      - name: Upload macOS DMG artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-dmg
-          path: target/release/RustyRAR-v${{ steps.version.outputs.version }}-macos-${{ steps.version.outputs.arch }}.dmg
+          name: sunduk
+          path: dist
           if-no-files-found: error
 
   release:
-    needs: [build-windows, build-macos]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Download build artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
         with:
+          name: sunduk
           path: dist
-          merge-multiple: true
-
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: dist/*
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/*
+          --verify-tag --title "Sunduk ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md

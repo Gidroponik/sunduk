@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RustyRAR — Fast, memory-safe archive manager for Windows</title>
-  <meta name="description" content="Open, browse, preview, extract, and pack .zip, .rar, .7z, .tar.gz, and .zst archives on Windows. Written in Rust with Tauri v2, zero ads, and one-click updates.">
+  <title>Sunduk — Fast, memory-safe archive manager for Windows</title>
+  <meta name="description" content="Open, browse, preview, extract, and pack .zip, .rar, .7z, .tar.gz, and .zst archives on Windows. Written in Rust with GPUI, zero ads, and one-click updates.">
   <link rel="icon" type="image/png" href="assets/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,16 +13,16 @@
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="#top" aria-label="RustyRAR home">
+    <a class="brand" href="#top" aria-label="Sunduk home">
       <img src="assets/logo.png" width="28" height="28" alt="">
-      <span>RustyRAR</span>
+      <span>Sunduk</span>
     </a>
     <nav aria-label="Primary">
       <a href="#formats">Formats</a>
       <a href="#cli">CLI</a>
       <a href="#faq">FAQ</a>
-      <a id="nav-version" href="https://github.com/Sujalx77/Rustyrar/releases/latest">v0.3.1</a>
-      <a class="gh-link" href="https://github.com/Sujalx77/Rustyrar" aria-label="GitHub repository">
+      <a id="nav-version" href="https://github.com/Gidroponik/sunduk/releases/latest">v0.4.0</a>
+      <a class="gh-link" href="https://github.com/Gidroponik/sunduk" aria-label="GitHub repository">
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
           <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
         </svg>
@@ -37,30 +37,30 @@
       <div class="hero-copy">
         <h1>Extract and pack archives without freezing or ads.</h1>
         <p class="lead">
-          RustyRAR is a fast, memory-safe archive manager for Windows written in Rust.
+          Sunduk is a fast, memory-safe archive manager for Windows written in Rust.
           Inspect <code>.rar</code>, <code>.zip</code>, <code>.7z</code>, <code>.tar.gz</code>, and <code>.zst</code> files with zero popups, zero telemetry, and a compact extraction box.
         </p>
 
-        <div class="install" role="region" aria-label="Install RustyRAR">
+        <div class="install" role="region" aria-label="Install Sunduk">
           <div class="tabs" role="tablist" aria-label="Install method">
             <button role="tab" type="button" class="tab is-active" aria-selected="true" data-tab="installer">Installer</button>
             <button role="tab" type="button" class="tab" aria-selected="false" data-tab="cli">Portable CLI</button>
             <button role="tab" type="button" class="tab" aria-selected="false" data-tab="source">From source</button>
           </div>
           <div class="command">
-            <code id="install-cmd">iwr "https://github.com/Sujalx77/Rustyrar/releases/latest/download/RustyRAR-v0.3.1-windows-x64-setup.exe" -OutFile RustyRAR-Setup.exe; .\RustyRAR-Setup.exe</code>
+            <code id="install-cmd">iwr "https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-setup.exe" -OutFile Sunduk-Setup.exe; .\Sunduk-Setup.exe</code>
             <button type="button" class="copy-btn" id="copy-btn">Copy</button>
           </div>
           <p class="hint" id="install-hint">
-            Or download <a id="direct-installer" href="https://github.com/Sujalx77/Rustyrar/releases/latest/download/RustyRAR-v0.3.1-windows-x64-setup.exe">RustyRAR-v0.3.1-windows-x64-setup.exe</a> directly (8.3 MB, no admin needed) ·
-            <a href="https://github.com/Sujalx77/Rustyrar/releases/latest/download/SHA256SUMS.txt">SHA-256</a>
+            Or download <a id="direct-installer" href="https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-setup.exe">Sunduk-windows-x64-setup.exe</a> directly (no admin needed) ·
+            <a href="https://github.com/Gidroponik/sunduk/releases/latest/download/SHA256SUMS.txt">SHA-256</a>
           </p>
         </div>
       </div>
 
       <figure class="hero-media">
-        <img src="assets/extract-box.png" width="484" height="364" alt="RustyRAR standalone compact extraction box extracting a 960 MB ZIP archive with live ETA, speed, Pause, Background, and Cancel controls">
-        <figcaption>Right-click any archive in Windows Explorer to extract in a compact box without opening the full window behind it.</figcaption>
+        <img src="assets/extract-box.png" width="660" height="417" alt="Sunduk standalone compact extraction box extracting a 7Z archive with live ETA, speed, Pause, and Cancel controls">
+        <figcaption>Choose a command from the Sunduk submenu in Windows Explorer to work in a compact box without the full window behind it.</figcaption>
       </figure>
     </section>
 
@@ -121,7 +121,7 @@
 
         <text x="556" y="139" text-anchor="start" fill="var(--ink)" font-size="14" font-weight="800">Disk</text>
       </svg>
-      <figcaption>Every extracted path passes Zip-Slip sanitization before writing through 1 MB buffers off the UI thread. Verified on a 600 MB store archive extracting at 435 MB/s (1.3s).</figcaption>
+      <figcaption>Every extracted path passes Zip-Slip sanitization before writing through 1 MB buffers off the UI thread.</figcaption>
     </figure>
 
     <!-- Honest Comparison -->
@@ -133,13 +133,13 @@
           <li>Previewing code, text, images, or hex dumps inside an archive before extracting anything.</li>
           <li>Opening encrypted <code>.rar</code>, <code>.zip</code>, and <code>.7z</code> archives, and creating AES-256 <code>.zip</code> or <code>.7z</code> bundles.</li>
           <li>Running fast parallel multi-file <code>.zip</code> jobs and multi-threaded <code>.zst</code> compression.</li>
-          <li>Keeping the UI responsive with instant <strong>Pause / Resume</strong>, <strong>Background</strong>, and cooperative <strong>Cancel</strong>.</li>
+          <li>Keeping the UI responsive with instant <strong>Pause / Resume</strong>, and cooperative <strong>Cancel</strong>.</li>
         </ul>
       </div>
       <div>
         <h2>Where it does not</h2>
         <p>
-          <strong>Creating <code>.rar</code> files.</strong> RAR compression is proprietary. RustyRAR browses, previews, tests, and extracts <code>.rar</code> archives (including password-protected ones), and recommends <code>.7z</code> or <code>.zip</code> when creating new archives.
+          <strong>Creating <code>.rar</code> files without WinRAR.</strong> RAR compression is proprietary. Sunduk browses, previews, tests, and extracts <code>.rar</code> archives by itself, but creates them only through the <code>Rar.exe</code> of an installed WinRAR. Otherwise pick <code>.7z</code> or <code>.zip</code>.
         </p>
         <p>
           <strong>Beating WinRAR on single-file <code>.rar</code> creation or extraction.</strong> WinRAR ships decades of hand-tuned assembly SIMD code. For single-file <code>.zip</code> Deflate or reference UnRAR extraction, speeds depend on the underlying codec; for multi-threaded speed, pick <code>.zst</code>.
@@ -151,17 +151,17 @@
     <section class="see">
       <h2>Browse inside, or extract in a small box</h2>
       <figure class="full-shot">
-        <img src="assets/hero.png" width="1256" height="788" alt="RustyRAR full archive browser showing ZIP entries, packed sizes, compression ratio bars, archive scope filters, and action toolbar">
-        <figcaption>Full explorer: folder tree, compression ratio bars, Quick Look preview, archive scope filters, and drag-and-drop in or out.</figcaption>
+        <img src="assets/hero.png" width="1770" height="1110" alt="Sunduk showing the files of a ZIP archive with packed sizes under a toolbar with Add, Extract, Test, View, Delete">
+        <figcaption>The familiar look of WinRAR: toolbar, address bar, file list, preview, and drag-and-drop into folders, into archives, and out to Explorer.</figcaption>
       </figure>
       <div class="see-pair">
         <figure>
-          <img src="assets/extract-box.png" width="484" height="364" alt="Standalone extraction box while extracting">
+          <img src="assets/extract-box.png" width="660" height="417" alt="Standalone extraction box while extracting">
           <figcaption>Running: live ETA, speed, Pause, and Cancel</figcaption>
         </figure>
         <figure>
-          <img src="assets/extract-done.png" width="484" height="364" alt="Standalone extraction completed screen">
-          <figcaption>Done: 600 MB extracted at 435.4 MB/s in 1.3s</figcaption>
+          <img src="assets/extract-done.png" width="660" height="417" alt="Standalone extraction completed screen">
+          <figcaption>Done: open the folder, or let the box close by itself</figcaption>
         </figure>
       </div>
     </section>
@@ -184,7 +184,7 @@
           <tbody>
             <tr><td><code>.zip</code></td><td>Yes</td><td>Yes</td><td>Yes</td><td>Create &amp; Extract</td></tr>
             <tr><td><code>.7z</code></td><td>Yes</td><td>Yes</td><td>Yes</td><td>Create &amp; Extract</td></tr>
-            <tr><td><code>.rar</code></td><td>Yes</td><td>Yes</td><td>Extract-only</td><td>Extract</td></tr>
+            <tr><td><code>.rar</code></td><td>Yes</td><td>Yes</td><td>With WinRAR</td><td>Create &amp; Extract</td></tr>
             <tr><td><code>.tar</code></td><td>Yes</td><td>Yes</td><td>Yes</td><td>—</td></tr>
             <tr><td><code>.tar.gz</code> / <code>.tgz</code></td><td>Yes</td><td>Yes</td><td>Yes</td><td>—</td></tr>
             <tr><td><code>.tar.zst</code> / <code>.tzst</code></td><td>Yes</td><td>Yes</td><td>Yes</td><td>—</td></tr>
@@ -198,32 +198,32 @@
     <!-- CLI Split Section -->
     <section class="cli" id="cli">
       <div class="cli-copy">
-        <h2><code>rustyrar.exe</code> for your terminal</h2>
+        <h2><code>sunduk.exe</code> for your terminal</h2>
         <p class="cli-lead">
-          Included in the installer alongside the desktop app. Zero WebView2 dependency, ideal for scripts, batch jobs, and quick PowerShell work.
+          Comes with the installer and the portable version. Ideal for scripts, batch jobs, and quick PowerShell work.
         </p>
         <ol>
           <li>List entries inside any archive without extracting it first.</li>
           <li>Compress folders with Store, Fast, Normal, or Maximum levels and optional AES-256 passwords.</li>
           <li>Verify CRC integrity or extract directly into the current folder or a subfolder.</li>
         </ol>
-        <a class="button" href="https://github.com/Sujalx77/Rustyrar/releases/latest/download/rustyrar.exe">Download rustyrar.exe</a>
-        <p class="hint">10.9 MB standalone CLI · <a href="https://github.com/Sujalx77/Rustyrar">View source on GitHub</a></p>
+        <a class="button" href="https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-portable.zip">Download the portable version</a>
+        <p class="hint">Part of the portable version · <a href="https://github.com/Gidroponik/sunduk">View source on GitHub</a></p>
       </div>
       <div class="cli-code">
         <pre><code><span class="c-muted"># List without extracting</span>
-rustyrar.exe list bundle.zip
+sunduk.exe list bundle.zip
 
 <span class="c-muted"># Create AES-256 archive</span>
-rustyrar.exe create backup.zip .\folder `
+sunduk.exe create backup.zip .\folder `
   --level maximum --password "secret"
 
 <span class="c-muted"># Extract RAR or 7Z</span>
-rustyrar.exe extract mod.rar --here
-rustyrar.exe extract pack.7z --to-folder
+sunduk.exe extract mod.rar --here
+sunduk.exe extract pack.7z --to-folder
 
 <span class="c-muted"># Verify integrity</span>
-rustyrar.exe test backup.zip</code></pre>
+sunduk.exe test backup.zip</code></pre>
       </div>
     </section>
 
@@ -233,19 +233,19 @@ rustyrar.exe test backup.zip</code></pre>
       <dl>
         <div>
           <dt>One-click in-app updates</dt>
-          <dd>RustyRAR checks GitHub Releases silently on startup. Click <strong>Update now</strong> in Settings to download, update in-place, and relaunch automatically.</dd>
+          <dd>Sunduk checks GitHub Releases silently on startup. Click <strong>Install</strong> in the About window to download, update in-place, and relaunch automatically.</dd>
         </div>
         <div>
           <dt>Per-user Start Menu installer</dt>
-          <dd>Installs to <code>%LOCALAPPDATA%\Programs\RustyRAR</code> with zero admin prompts, adds Start Menu shortcuts, and registers a clean Windows uninstaller.</dd>
+          <dd>Installs to <code>%LOCALAPPDATA%\Programs\Sunduk</code> with zero admin prompts, adds Start Menu shortcuts, and registers a clean Windows uninstaller.</dd>
         </div>
         <div>
-          <dt>Open with RustyRAR</dt>
-          <dd>Registers reversible HKCU right-click menu entries and appears in Windows' native <strong>Open with...</strong> dialog for all supported archive types.</dd>
+          <dt>Submenu in Windows Explorer</dt>
+          <dd>Right-click files to add them to an archive named after them, to email them, or to extract and test archives. Sunduk also appears in Windows' native <strong>Open with...</strong> dialog for all supported archive types.</dd>
         </div>
         <div>
-          <dt>Supported files only</dt>
-          <dd>The disk browser hides unrelated images, videos, and documents so folders stay focused on directories and archives you can actually open.</dd>
+          <dt>Drag and drop everywhere</dt>
+          <dd>Drag files onto a folder to move them, or onto an archive to add them. Drop files from Explorer into the window, and drag entries of an archive out.</dd>
         </div>
         <div>
           <dt>Zip-Slip path guard</dt>
@@ -253,7 +253,7 @@ rustyrar.exe test backup.zip</code></pre>
         </div>
         <div>
           <dt>Works completely offline</dt>
-          <dd>Your files never leave your computer. After installing, RustyRAR runs offline anytime, even if GitHub or any other PC is unreachable.</dd>
+          <dd>Your files never leave your computer. After installing, Sunduk runs offline anytime, even if GitHub or any other PC is unreachable.</dd>
         </div>
       </dl>
     </section>
@@ -262,29 +262,29 @@ rustyrar.exe test backup.zip</code></pre>
     <section class="faq" id="faq">
       <h2>Questions</h2>
 
-      <h3>What is the difference between <code>rustyrar-desktop.exe</code> and <code>rustyrar.exe</code>?</h3>
+      <h3>What is the difference between <code>sunduk-desktop.exe</code> and <code>sunduk.exe</code>?</h3>
       <p>
-        Both share the same Rust engine. <code>rustyrar-desktop.exe</code> is the visual Windows app with the explorer, preview pane, drag-and-drop, and standalone extraction box. <code>rustyrar.exe</code> is the lightweight terminal CLI for PowerShell and scripting.
+        Both share the same Rust engine. <code>sunduk-desktop.exe</code> is the visual Windows app with the explorer, preview pane, drag-and-drop, and standalone extraction box. <code>sunduk.exe</code> is the lightweight terminal CLI for PowerShell and scripting.
       </p>
 
-      <h3>Can RustyRAR create <code>.rar</code> archives?</h3>
+      <h3>Can Sunduk create <code>.rar</code> archives?</h3>
       <p>
-        No. RAR creation uses a proprietary license, so RustyRAR opens, previews, tests, and extracts <code>.rar</code> files only. Use <code>.7z</code> or <code>.zip</code> (both with optional AES-256 encryption) when creating new archives.
+        Yes, if WinRAR is installed: the desktop app then creates and changes them through its <code>Rar.exe</code>, with volumes, a recovery record and self-extracting archives. Without WinRAR it opens, previews, tests, and extracts <code>.rar</code> files. Use <code>.7z</code> or <code>.zip</code> (both with optional AES-256 encryption) when creating new archives.
       </p>
 
       <h3>How do updates work?</h3>
       <p>
-        Open <strong>Settings -&gt; Updates</strong> to check manually, or wait for the title bar pill when a new version ships. Clicking <strong>Update now</strong> downloads the official installer from <code>github.com/Sujalx77/Rustyrar</code>, runs it silently in-place, and relaunches the app while preserving your theme and recent archives.
+        Open <strong>Help -&gt; Check for updates</strong>, or wait for the note in the status bar when a new version ships. Clicking <strong>Install</strong> downloads the official installer from <code>github.com/Gidroponik/sunduk</code>, runs it silently in-place, and relaunches the app while preserving your theme and recent archives.
       </p>
 
       <h3>If your PC is turned off, will the app still run for users?</h3>
       <p>
-        Yes. RustyRAR is hosted on GitHub Releases and runs locally as a native Windows program on whoever installs it. No server or developer machine needs to stay online.
+        Yes. Sunduk is hosted on GitHub Releases and runs locally as a native Windows program on whoever installs it. No server or developer machine needs to stay online.
       </p>
 
       <h3>Privacy</h3>
       <p>
-        RustyRAR collects no analytics, telemetry, crash uploads, or account information. It connects online only to check <code>api.github.com/repos/Sujalx77/Rustyrar/releases/latest</code> for updates and to download the installer when you click <strong>Update now</strong>.
+        Sunduk collects no analytics, telemetry, crash uploads, or account information. It connects online only to check <code>api.github.com/repos/Gidroponik/sunduk/releases/latest</code> for updates and to download the installer when you click <strong>Install</strong>.
       </p>
     </section>
   </main>
@@ -293,7 +293,7 @@ rustyrar.exe test backup.zip</code></pre>
     <div class="foot-brand">
       <div class="brand">
         <img src="assets/logo.png" width="24" height="24" alt="">
-        <span>RustyRAR</span>
+        <span>Sunduk</span>
       </div>
       <p>Fast, memory-safe archive manager for Windows.</p>
     </div>
@@ -301,23 +301,23 @@ rustyrar.exe test backup.zip</code></pre>
     <div class="foot-cols">
       <div>
         <h4>App</h4>
-        <a href="https://github.com/Sujalx77/Rustyrar/releases/latest/download/RustyRAR-v0.3.1-windows-x64-setup.exe">Windows Installer</a>
-        <a href="https://github.com/Sujalx77/Rustyrar/releases/latest/download/RustyRAR-v0.3.1-windows-x64.zip">Portable ZIP</a>
-        <a href="https://github.com/Sujalx77/Rustyrar/releases/latest/download/rustyrar.exe">CLI (rustyrar.exe)</a>
-        <a href="https://github.com/Sujalx77/Rustyrar/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums</a>
+        <a href="https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-setup.exe">Windows Installer</a>
+        <a href="https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-portable.zip">Portable ZIP</a>
+        <a href="https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-portable.zip">Command line (portable)</a>
+        <a href="https://github.com/Gidroponik/sunduk/releases/latest/download/SHA256SUMS.txt">SHA-256 checksums</a>
       </div>
       <div>
         <h4>Project</h4>
         <a href="#formats">Supported formats</a>
         <a href="#cli">CLI usage</a>
         <a href="#faq">FAQ</a>
-        <a href="https://github.com/Sujalx77/Rustyrar/releases">Releases</a>
+        <a href="https://github.com/Gidroponik/sunduk/releases">Releases</a>
       </div>
       <div>
         <h4>Source</h4>
-        <a href="https://github.com/Sujalx77/Rustyrar">GitHub repository</a>
-        <a href="https://github.com/Sujalx77/Rustyrar/issues">Report an issue</a>
-        <a href="https://github.com/Sujalx77">Author: Sujalx7</a>
+        <a href="https://github.com/Gidroponik/sunduk">GitHub repository</a>
+        <a href="https://github.com/Gidroponik/sunduk/issues">Report an issue</a>
+        <a href="https://github.com/Sujalx77">Based on RustyRAR by Sujalx7</a>
       </div>
       <div>
         <h4>Design</h4>
@@ -327,8 +327,8 @@ rustyrar.exe test backup.zip</code></pre>
     </div>
 
     <div class="foot-bottom">
-      <span>MIT License · RustyRAR</span>
-      <span>Built by <a href="https://github.com/Sujalx77">Sujalx7</a></span>
+      <span>MIT License · Sunduk</span>
+      <span>Based on <a href="https://github.com/Sujalx77/Rustyrar">RustyRAR</a></span>
     </div>
   </footer>
 

@@ -1,15 +1,15 @@
 const INSTALL_TABS = {
   installer: {
-    cmd: 'iwr "https://github.com/Sujalx77/Rustyrar/releases/latest/download/RustyRAR-v0.3.1-windows-x64-setup.exe" -OutFile RustyRAR-Setup.exe; .\\RustyRAR-Setup.exe',
-    hint: 'Or download <a id="direct-installer" href="https://github.com/Sujalx77/Rustyrar/releases/latest/download/RustyRAR-v0.3.1-windows-x64-setup.exe">RustyRAR-v0.3.1-windows-x64-setup.exe</a> directly (8.3 MB, no admin needed) · <a href="https://github.com/Sujalx77/Rustyrar/releases/latest/download/SHA256SUMS.txt">SHA-256</a>',
+    cmd: 'iwr "https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-setup.exe" -OutFile Sunduk-Setup.exe; .\\Sunduk-Setup.exe',
+    hint: 'Or download <a id="direct-installer" href="https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-setup.exe">Sunduk-windows-x64-setup.exe</a> directly (no admin needed) · <a href="https://github.com/Gidroponik/sunduk/releases/latest/download/SHA256SUMS.txt">SHA-256</a>',
   },
   cli: {
-    cmd: 'iwr "https://github.com/Sujalx77/Rustyrar/releases/latest/download/rustyrar.exe" -OutFile rustyrar.exe; .\\rustyrar.exe --help',
-    hint: 'Standalone 10.9 MB terminal tool. No installer or WebView2 required. See <a href="#cli">CLI examples below</a>.',
+    cmd: 'iwr "https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-portable.zip" -OutFile Sunduk.zip; Expand-Archive Sunduk.zip .; .\\Sunduk\\sunduk.exe --help',
+    hint: 'The command line comes with the portable version. See <a href="#cli">CLI examples below</a>.',
   },
   source: {
-    cmd: "git clone https://github.com/Sujalx77/Rustyrar.git && cd Rustyrar/desktop && npm install && npm run build && cd .. && cargo build --release -p rustyrar-desktop",
-    hint: "Requires Rust stable, Node.js, and Windows 10/11. Run <code>cargo test --workspace</code> to verify.",
+    cmd: "git clone https://github.com/Gidroponik/sunduk.git && cd sunduk && cargo build --release -p sunduk-cli -p sunduk-native -p sunduk-shell",
+    hint: "Requires rustup and Windows 10/11. Run <code>cargo test --workspace</code> to verify.",
   },
 };
 
@@ -49,7 +49,7 @@ copyBtn.addEventListener("click", async () => {
 });
 
 // Gently hydrate latest release version & GitHub stars (falls back silently when offline)
-fetch("https://api.github.com/repos/Sujalx77/Rustyrar")
+fetch("https://api.github.com/repos/Gidroponik/sunduk")
   .then((r) => (r.ok ? r.json() : null))
   .then((repo) => {
     if (!repo || typeof repo.stargazers_count !== "number") return;
@@ -61,7 +61,7 @@ fetch("https://api.github.com/repos/Sujalx77/Rustyrar")
   })
   .catch(() => {});
 
-fetch("https://api.github.com/repos/Sujalx77/Rustyrar/releases/latest")
+fetch("https://api.github.com/repos/Gidroponik/sunduk/releases/latest")
   .then((r) => (r.ok ? r.json() : null))
   .then((rel) => {
     if (!rel || !rel.tag_name) return;

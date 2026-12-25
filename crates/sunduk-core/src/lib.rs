@@ -1,0 +1,67 @@
+mod deflate;
+pub mod detect;
+pub mod formats;
+mod io_util;
+pub mod model;
+pub mod ops;
+mod parallel;
+pub mod preview;
+pub mod progress;
+pub mod security;
+mod sink;
+
+use thiserror::Error;
+
+pub use detect::{archive_folder_stem, archive_stem, detect_by_extension, detect_format};
+pub use model::{
+    ArchiveEntry, ArchiveFormat, ArchiveListing, CompressionLevel, CreateOptions, ExtractOptions,
+    ExtractTarget, OperationSummary, PreviewContent, TestSummary, UpdateOptions,
+};
+pub use ops::{
+    create_archive, extract_archive, list_archive, preview_entry, resolve_extract_destination,
+    test_archive, update_archive,
+};
+pub use progress::{CancelToken, ProgressEvent, ProgressTracker};
+pub use security::{entry_target, normalize_archive_entry_path};
+
+#[derive(Debug, Error)]
+pub enum SundukError {
+    #[error("I/O error: {0}")]
+    Io(#[from] std::io::Error),
+
+    #[error("ZIP archive error: {0}")]
+    Zip(#[from] zip::result::ZipError),
+
+    #[error("7z archive error: {0}")]
+    SevenZ(String),
+
+    #[error("RAR archive error: {0}")]
+    Rar(String),
+
+    #[error("unsupported archive format: {0}")]
+    UnsupportedFormat(String),
+
+    #[error("unsafe path blocked (Zip-Slip protection) for entry '{entry}': {reason}")]
+    UnsafePath { entry: String, reason: String },
+
+    #[error("password required to open or extract this archive")]
+    PasswordRequired,
+
+    #[error("incorrect password for encrypted archive")]
+    InvalidPassword,
+
+    #[error("entry not found inside archive: {0}")]
+    EntryNotFound(String),
+
+    #[error("destination file already exists: {0}")]
+    AlreadyExists(String),
+
+    #[error("invalid input: {0}")]
+    InvalidInput(String),
+
+    #[error("operation cancelled by user")]
+    Cancelled,
+
+    #[error("{0}")]
+    Other(String),
+}
