@@ -1,4 +1,4 @@
-![Sunduk](https://raw.githubusercontent.com/Gidroponik/sunduk/v0.4.0/.github/assets/ru/01-banner.png)
+![Sunduk](https://raw.githubusercontent.com/Gidroponik/sunduk/v0.4.1/.github/assets/ru/01-banner.png)
 
 ## 🇷🇺 Первая версия Sunduk
 
@@ -10,6 +10,8 @@ Sunduk вырос из [RustyRAR](https://github.com/Sujalx77/Rustyrar): нов�
 - **Изменение архивов**: добавляйте файлы в готовый архив и удаляйте из него.
 - **Все ядра процессора** для ZIP, 7Z, GZ и ZST.
 - **RAR через установленный WinRAR**: тома, SFX, данные для восстановления, непрерывные архивы.
+
+**В 0.4.1:** программа запускается и там, где не установлены библиотеки Visual C++.
 
 **Что скачать:** `Sunduk-windows-x64-setup.exe` — установщик, `Sunduk-windows-x64-portable.zip` — версия без установки.
 
@@ -27,6 +29,8 @@ Sunduk grew out of [RustyRAR](https://github.com/Sujalx77/Rustyrar): a new name,
 - **Archives you can change**: add files to an existing archive and delete them from it.
 - **All processor cores** for ZIP, 7Z, GZ and ZST.
 - **RAR through an installed WinRAR**: volumes, SFX, recovery record, solid archives.
+
+**In 0.4.1:** the program also starts where the Visual C++ runtime is not installed.
 
 **Which file:** `Sunduk-windows-x64-setup.exe` is the installer, `Sunduk-windows-x64-portable.zip` runs without installing.
 

@@ -11,10 +11,16 @@ foreach ($folder in $dist, $portable) {
     New-Item -ItemType Directory $folder | Out-Null
 }
 
+$program = "sunduk-desktop.exe", "sunduk.exe", "sunduk_shell.dll" | ForEach-Object { "target\release\$_" }
+# A clean Windows does not have the Visual C++ runtime, so nothing may ask for it.
+foreach ($file in $program) {
+    $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Resolve-Path $file)))
+    if ($text -match "(?i)(vcruntime|msvcp)\d+(_\d)?\.dll") { throw "$file needs $($Matches[0])" }
+}
+
 & $MakeNsis -V2 "-DAPP_VERSION=$version" "-DOUT_FILE=..\$dist\Sunduk-windows-x64-setup.exe" scripts\installer.nsi
 if ($LASTEXITCODE) { throw "makensis failed" }
 
-$program = "sunduk-desktop.exe", "sunduk.exe", "sunduk_shell.dll" | ForEach-Object { "target\release\$_" }
 Copy-Item ($program + "README.md", "README.ru.md", "LICENSE") $portable
 Copy-Item licenses\UnRAR.txt "$portable\LICENSE-UnRAR.txt"
 Compress-Archive $portable "$dist\Sunduk-windows-x64-portable.zip"
