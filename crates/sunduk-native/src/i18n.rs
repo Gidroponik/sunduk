@@ -349,6 +349,11 @@ static RU: &[(&str, &str)] = &[
     // Settings
     ("Windows integration", "Интеграция в Windows"),
     ("Show Sunduk in the right-click menu of Explorer", "Показывать Sunduk в меню правой кнопки Проводника"),
+    ("Open archives in Sunduk on a double click", "Открывать архивы в Sunduk двойным щелчком"),
+    ("Windows keeps another program for {}", "Windows закрепила другую программу за {}"),
+    ("At the first double click on {} Windows asks which program to use. Choose Sunduk and “Always”.", "При первом двойном щелчке по {} Windows спросит, чем открыть файл. Выберите Sunduk и «Всегда»."),
+    ("Choose in Windows...", "Выбрать в Windows..."),
+    ("Archive manager", "Архиватор"),
     ("RAR files are opened without WinRAR. Its Rar.exe is needed to create and change them.", "Файлы RAR открываются и без WinRAR. Его Rar.exe нужен, чтобы создавать и менять их."),
     ("Language", "Язык"),
     ("RAR archives", "Архивы RAR"),

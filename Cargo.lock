@@ -6953,7 +6953,7 @@ checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "sunduk-cli"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "clap",
  "serde_json",
@@ -6962,7 +6962,7 @@ dependencies = [
 
 [[package]]
 name = "sunduk-core"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "aes",
  "base64 0.22.1",
@@ -6989,7 +6989,7 @@ dependencies = [
 
 [[package]]
 name = "sunduk-native"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "embed-resource",
  "futures-channel",
@@ -7003,7 +7003,7 @@ dependencies = [
 
 [[package]]
 name = "sunduk-shell"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "embed-resource",
  "sunduk-core",

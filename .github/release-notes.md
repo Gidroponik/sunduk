@@ -1,37 +1,23 @@
-![Sunduk](https://raw.githubusercontent.com/Gidroponik/sunduk/v0.4.1/.github/assets/ru/01-banner.png)
+![Sunduk](https://raw.githubusercontent.com/Gidroponik/sunduk/v0.5.0/.github/assets/ru/01-banner.png)
 
-## 🇷🇺 Первая версия Sunduk
+## 🇷🇺 Что нового в 0.5.0
 
-Sunduk вырос из [RustyRAR](https://github.com/Sujalx77/Rustyrar): новое имя, новая иконка и полностью новый интерфейс.
+- **Архивы открываются в Sunduk двойным щелчком**: ZIP, RAR, 7Z, TAR, GZ, TGZ и ZST. Установщик включает это сам, отказаться можно на странице с компонентами или позже в окне **Параметры → Настройки**.
+- **Windows один раз спросит**, чем открыть ZIP, потом RAR и так далее. Выберите Sunduk и нажмите **Всегда**. Прежнюю привязку к WinRAR или другой программе установщик сбрасывает.
+- **Обновление из самой программы** прежний выбор не трогает. Чтобы переключить архивы на Sunduk, выключите и снова включите это в настройках.
 
-- **Привычное окно** в духе WinRAR вместо веб-интерфейса, на Rust и GPUI.
-- **Подменю в Проводнике** с именем выбранного файла: добавить, извлечь, протестировать, отправить по почте.
-- **Перетаскивание** на папки и архивы, из Проводника и обратно.
-- **Изменение архивов**: добавляйте файлы в готовый архив и удаляйте из него.
-- **Все ядра процессора** для ZIP, 7Z, GZ и ZST.
-- **RAR через установленный WinRAR**: тома, SFX, данные для восстановления, непрерывные архивы.
-
-**В 0.4.1:** программа запускается и там, где не установлены библиотеки Visual C++.
-
-**Что скачать:** `Sunduk-windows-x64-setup.exe` — установщик, `Sunduk-windows-x64-portable.zip` — версия без установки.
+**Что скачать:** `Sunduk-windows-x64-setup.exe` — установщик, `Sunduk-windows-x64-portable.zip` — версия без установки. В ней открытие двойным щелчком включается в настройках.
 
 Файлы не подписаны. Если Windows покажет предупреждение, нажмите **Подробнее → Выполнить в любом случае**.
 
 ---
 
-## 🇬🇧 First version of Sunduk
+## 🇬🇧 What is new in 0.5.0
 
-Sunduk grew out of [RustyRAR](https://github.com/Sujalx77/Rustyrar): a new name, a new icon and an all-new interface.
+- **Archives open in Sunduk on a double click**: ZIP, RAR, 7Z, TAR, GZ, TGZ and ZST. The installer turns this on. You can opt out on its components page, or later in **Options → Settings**.
+- **Windows asks once** what to open ZIP with, then RAR and so on. Choose Sunduk and press **Always**. The installer clears the old link to WinRAR or another program.
+- **An update from inside the program** leaves your old choice alone. To switch archives to Sunduk, turn this off and on again in the settings.
 
-- **A familiar window** in the spirit of WinRAR instead of a web interface, in Rust and GPUI.
-- **A submenu in Explorer** with the name of the file you clicked: add, extract, test, email.
-- **Drag and drop** onto folders and archives, in from Explorer and back out.
-- **Archives you can change**: add files to an existing archive and delete them from it.
-- **All processor cores** for ZIP, 7Z, GZ and ZST.
-- **RAR through an installed WinRAR**: volumes, SFX, recovery record, solid archives.
-
-**In 0.4.1:** the program also starts where the Visual C++ runtime is not installed.
-
-**Which file:** `Sunduk-windows-x64-setup.exe` is the installer, `Sunduk-windows-x64-portable.zip` runs without installing.
+**Which file:** `Sunduk-windows-x64-setup.exe` is the installer, `Sunduk-windows-x64-portable.zip` runs without installing. There you turn on opening by double click in the settings.
 
 The files are not signed. If Windows shows a warning, choose **More info → Run anyway**.

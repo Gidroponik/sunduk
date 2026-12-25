@@ -3,6 +3,7 @@
 use crate::app::{Dialog, Place, Sunduk, UpdateState};
 use crate::art::{Art, art};
 use crate::disk::free_path;
+use crate::file_types;
 use crate::i18n::Language;
 use crate::job::{After, Task, Work, describe};
 use crate::menu::{Item, Menu, below, render_items};
@@ -1360,6 +1361,18 @@ impl Sunduk {
             Some(path) => path.to_string_lossy().into_owned(),
             None => lang.tr("Rar.exe was not found").to_owned(),
         };
+        let opens_archives = file_types::is_enabled();
+        let others = if opens_archives { file_types::others() } else { file_types::Others::default() };
+        let state = match (others.kept.as_slice(), others.asked.as_slice()) {
+            ([], []) => None,
+            ([], asked) => Some(lang.trf(
+                "At the first double click on {} Windows asks which program to use. Choose Sunduk and “Always”.",
+                &[&asked.join(", ")],
+            )),
+            (kept, _) => {
+                Some(lang.trf("Windows keeps another program for {}", &[&kept.join(", ")]))
+            }
+        };
         let languages = Language::ALL.map(|language| {
             radio(
                 language.code(),
@@ -1374,13 +1387,42 @@ impl Sunduk {
                     .child(
                         group(lang.tr("Language"), group_body().child(row().gap(px(24.0)).children(languages))),
                     )
-                    .child(group(lang.tr("Windows integration"), group_body().child(check(
-                        "explorer-menu",
-                        lang.tr("Show Sunduk in the right-click menu of Explorer"),
-                        self.explorer_menu,
-                        true,
-                        cx.listener(|this, _, _, cx| this.toggle_explorer_menu(cx)),
-                    ))))
+                    .child(group(
+                        lang.tr("Windows integration"),
+                        group_body()
+                            .child(check(
+                                "explorer-menu",
+                                lang.tr("Show Sunduk in the right-click menu of Explorer"),
+                                self.explorer_menu,
+                                true,
+                                cx.listener(|this, _, _, cx| this.toggle_explorer_menu(cx)),
+                            ))
+                            .child(check(
+                                "file-types",
+                                lang.tr("Open archives in Sunduk on a double click"),
+                                opens_archives,
+                                true,
+                                cx.listener(|this, _, _, cx| this.toggle_file_types(cx)),
+                            ))
+                            .when_some(state, |this, state| {
+                                this.child(
+                                    row()
+                                        .child(
+                                            div()
+                                                .flex_1()
+                                                .min_w_0()
+                                                .text_color(SOFT)
+                                                .child(state),
+                                        )
+                                        .child(
+                                            Button::new("windows-types", lang.tr("Choose in Windows..."))
+                                                .on_click(|_, _, cx| {
+                                                    cx.open_url(file_types::WINDOWS_PAGE);
+                                                }),
+                                        ),
+                                )
+                            }),
+                    ))
                     .child(
                         group(lang.tr("RAR archives"), group_body()
                                 .child(div().text_color(SOFT).child(lang.tr(

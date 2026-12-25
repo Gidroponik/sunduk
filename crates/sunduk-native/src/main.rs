@@ -8,6 +8,7 @@ mod context_menu;
 mod dialogs;
 mod disk;
 mod drag;
+mod file_types;
 mod i18n;
 mod job;
 mod jobview;
@@ -28,7 +29,7 @@ use gpui_kit::{
     App, Bounds, Entity, Pixels, Size, TitlebarOptions, Window, WindowBounds, WindowOptions, px,
     size,
 };
-use launch::Launch;
+use launch::{FileTypes, Launch};
 use std::io::Write;
 use std::path::PathBuf;
 
@@ -38,6 +39,9 @@ fn main() {
     let launch = launch::parse(&args);
     if let Launch::ExplorerMenu(on) = launch {
         return set_explorer_menu(on);
+    }
+    if let Launch::FileTypes(state) = launch {
+        return set_file_types(state);
     }
     gpui_kit::application().with_assets(art::Assets).run(move |cx| {
         gpui_kit::init(cx);
@@ -59,6 +63,24 @@ fn set_explorer_menu(on: bool) {
     if let Err(error) = context_menu::enable(settings.language, rar_exe.as_deref()) {
         eprintln!("{error}");
         std::process::exit(1);
+    }
+}
+
+/// The exit code 2 tells the installer that Windows will ask about some archives.
+fn set_file_types(state: FileTypes) {
+    let lang = settings::Settings::load().language;
+    let result = match state {
+        FileTypes::Off => return file_types::disable(),
+        FileTypes::On => file_types::enable(lang),
+        FileTypes::Keep => file_types::keep(lang),
+    };
+    if let Err(error) = result {
+        eprintln!("{error}");
+        std::process::exit(1);
+    }
+    let others = file_types::others();
+    if !others.asked.is_empty() || !others.kept.is_empty() {
+        std::process::exit(2);
     }
 }
 

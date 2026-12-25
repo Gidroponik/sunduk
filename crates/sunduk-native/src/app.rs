@@ -7,6 +7,7 @@ use crate::dialogs::{
 };
 use crate::disk::{self, Places};
 use crate::drag::DragFiles;
+use crate::file_types;
 use crate::i18n::Language;
 use crate::job::{Job, JobFinished, JobState, Task, Work, describe, password_problem};
 use crate::launch::Launch;
@@ -367,7 +368,7 @@ impl Sunduk {
                     .collect();
                 this.start_next(window, cx);
             }
-            Launch::Browse(_) | Launch::ExplorerMenu(_) => {}
+            Launch::Browse(_) | Launch::ExplorerMenu(_) | Launch::FileTypes(_) => {}
         }
         this
     }
@@ -1477,6 +1478,9 @@ impl Sunduk {
             // The items in Explorer are written in the language of the program.
             let _ = context_menu::enable(lang, self.rar_exe().as_deref());
         }
+        if file_types::is_enabled() {
+            let _ = file_types::refresh(lang);
+        }
         cx.notify();
     }
 
@@ -1487,6 +1491,15 @@ impl Sunduk {
             self.notify(error.to_string(), cx);
         }
         self.explorer_menu = context_menu::is_enabled();
+        cx.notify();
+    }
+
+    pub fn toggle_file_types(&mut self, cx: &mut Context<Self>) {
+        if file_types::is_enabled() {
+            file_types::turn_off();
+        } else if let Err(error) = file_types::enable(self.lang) {
+            self.notify(error.to_string(), cx);
+        }
         cx.notify();
     }
 

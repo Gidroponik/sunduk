@@ -20,8 +20,8 @@ const HANDLER_KEYS: [&str; 2] = [
 /// What the library reads: the language and where Rar.exe is.
 const SETTINGS_KEY: &str = r"Software\Sunduk";
 
-/// Archives that get the "Sunduk" submenu.
-const ARCHIVE_EXTS: [&str; 7] = [".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".zst"];
+/// The files that are archives for Windows.
+pub const ARCHIVE_EXTS: [&str; 7] = [".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".zst"];
 const COMPRESS_KEYS: [&str; 2] = [
     r"Software\Classes\*\shell\Sunduk.Compress",
     r"Software\Classes\Directory\shell\Sunduk.Compress",
@@ -46,7 +46,7 @@ fn submenu_key(ext: &str) -> String {
     format!(r"Software\Classes\SystemFileAssociations\{ext}\shell\Sunduk")
 }
 
-fn user() -> RegKey {
+pub fn user() -> RegKey {
     RegKey::predef(HKEY_CURRENT_USER)
 }
 
@@ -107,7 +107,7 @@ fn library(exe: &Path) -> Option<PathBuf> {
     Some(exe.with_file_name(LIBRARY)).filter(|path| path.is_file())
 }
 
-fn tell_explorer() {
+pub fn tell_explorer() {
     unsafe {
         SHChangeNotify(SHCNE_ASSOCCHANGED as i32, SHCNF_IDLIST, std::ptr::null(), std::ptr::null());
     }
@@ -212,14 +212,14 @@ fn add_simple_items(user: &RegKey, exe: &str, icon: &str, lang: Language) -> io:
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
 
     /// A key that stands for `HKEY_CURRENT_USER`, so the real menu is left alone.
-    struct Scratch(String, RegKey);
+    pub struct Scratch(String, pub RegKey);
 
     impl Scratch {
-        fn new(name: &str) -> Self {
+        pub fn new(name: &str) -> Self {
             let path = format!(r"Software\Sunduk-test-{name}-{}", std::process::id());
             let key = user().create_subkey(&path).unwrap().0;
             Self(path, key)
@@ -232,7 +232,7 @@ mod tests {
         }
     }
 
-    fn value(key: &RegKey, path: &str, name: &str) -> String {
+    pub fn value(key: &RegKey, path: &str, name: &str) -> String {
         key.open_subkey(path).unwrap().get_value(name).unwrap()
     }
 

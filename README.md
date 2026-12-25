@@ -16,7 +16,7 @@
 
 | | |
 | --- | --- |
-| **[Installer](https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-setup.exe)** | Adds the Start menu shortcut and the Explorer submenu. Needs no administrator rights. |
+| **[Installer](https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-setup.exe)** | Adds the Start menu shortcut and the Explorer submenu, and opens archives on a double click. Needs no administrator rights. |
 | **[Portable version](https://github.com/Gidroponik/sunduk/releases/latest/download/Sunduk-windows-x64-portable.zip)** | Unpack it anywhere and start `sunduk-desktop.exe`. Includes the command line. |
 
 [All releases](https://github.com/Gidroponik/sunduk/releases) · [SHA-256 checksums](https://github.com/Gidroponik/sunduk/releases/latest/download/SHA256SUMS.txt)
@@ -114,6 +114,8 @@ sunduk.exe test bundle.zip
 **Does it go online?** Only to ask GitHub for a new version. **Install** then downloads and installs it. In the portable version the button opens the download page.
 
 **Where are the settings?** In `%LOCALAPPDATA%\Sunduk`. This also goes for the portable version.
+
+**How do archives open on a double click?** The installer turns this on, and there is a switch in **Options → Settings**. At the first double click on an archive Windows asks which program to use: choose Sunduk and press **Always**. It asks once for each file type, and never gives archives to a new program without that.
 
 **Where is the submenu on Windows 11?** Under **Show more options**, or right-click with <kbd>Shift</kbd>.
 

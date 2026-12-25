@@ -17,6 +17,16 @@ pub enum Launch {
     Test(Vec<PathBuf>),
     /// Turns the Explorer menu on or off without a window, for the installer.
     ExplorerMenu(bool),
+    /// Says which program opens archives on a double click, for the installer.
+    FileTypes(FileTypes),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum FileTypes {
+    On,
+    Off,
+    /// On, unless the user has turned it off before.
+    Keep,
 }
 
 /// Reads one of
@@ -24,7 +34,7 @@ pub enum Launch {
 /// - `extract [--here|--to-folder] <archives...>` and `extract-dialog <archive>`
 /// - `create [--email] <output> <inputs...>` and `add [--email] <inputs...>`
 /// - `test <archives...>`
-/// - `explorer-menu on|off`
+/// - `explorer-menu on|off` and `file-types on|off|keep`
 ///
 /// `--list <file>` stands for the paths in a UTF-8 file, one in each line.
 pub fn parse(args: &[OsString]) -> Launch {
@@ -33,6 +43,13 @@ pub fn parse(args: &[OsString]) -> Launch {
     };
     if first == "explorer-menu" {
         return Launch::ExplorerMenu(args.get(1).is_none_or(|state| state != "off"));
+    }
+    if first == "file-types" {
+        return Launch::FileTypes(match args.get(1).and_then(|state| state.to_str()) {
+            Some("off") => FileTypes::Off,
+            Some("keep") => FileTypes::Keep,
+            _ => FileTypes::On,
+        });
     }
     let mut target = ExtractTarget::Here;
     let mut email = false;
@@ -93,6 +110,9 @@ mod tests {
         assert_eq!(run(&[]), Launch::Browse(None));
         assert_eq!(run(&["explorer-menu", "on"]), Launch::ExplorerMenu(true));
         assert_eq!(run(&["explorer-menu", "off"]), Launch::ExplorerMenu(false));
+        assert_eq!(run(&["file-types", "on"]), Launch::FileTypes(FileTypes::On));
+        assert_eq!(run(&["file-types", "off"]), Launch::FileTypes(FileTypes::Off));
+        assert_eq!(run(&["file-types", "keep"]), Launch::FileTypes(FileTypes::Keep));
         assert_eq!(
             run(&["extract", "--to-folder", r"C:\a b.zip", r"C:\c.7z"]),
             Launch::Extract {

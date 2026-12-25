@@ -5,7 +5,7 @@ Unicode True
 !include "FileFunc.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "0.4.1"
+  !define APP_VERSION "0.5.0"
 !endif
 !ifndef OUT_FILE
   !define OUT_FILE "..\target\release\Sunduk-windows-x64-setup.exe"
@@ -54,16 +54,22 @@ SetCompressor /SOLID lzma
 LangString LAUNCH_TEXT ${LANG_ENGLISH} "Launch ${APP_NAME}"
 LangString NAME_SecDesktop ${LANG_ENGLISH} "Desktop shortcut"
 LangString NAME_SecContext ${LANG_ENGLISH} "Windows Explorer context menu"
+LangString NAME_SecTypes ${LANG_ENGLISH} "Open archives in ${APP_NAME}"
 LangString DESC_SecCore ${LANG_ENGLISH} "Installs Sunduk Desktop and CLI to your user Programs folder and adds Sunduk to the Start Menu."
 LangString DESC_SecDesktop ${LANG_ENGLISH} "Creates a Desktop shortcut for quick access."
 LangString DESC_SecContext ${LANG_ENGLISH} "Adds a 'Sunduk' submenu with all commands to the right-click menu of Windows Explorer."
+LangString DESC_SecTypes ${LANG_ENGLISH} "ZIP, RAR, 7Z, TAR, GZ, TGZ and ZST files open in Sunduk on a double click."
+LangString WINDOWS_ASKS ${LANG_ENGLISH} "At the first double click on an archive, Windows will ask which program to use.$\n$\nChoose ${APP_NAME} there and press Always. It asks once for each type: ZIP, RAR, 7Z and so on."
 
 LangString LAUNCH_TEXT ${LANG_RUSSIAN} "Запустить ${APP_NAME}"
 LangString NAME_SecDesktop ${LANG_RUSSIAN} "Ярлык на рабочем столе"
 LangString NAME_SecContext ${LANG_RUSSIAN} "Меню Проводника Windows"
+LangString NAME_SecTypes ${LANG_RUSSIAN} "Открывать архивы в ${APP_NAME}"
 LangString DESC_SecCore ${LANG_RUSSIAN} "Устанавливает Sunduk и консольную версию в папку программ пользователя и добавляет ярлык в меню Пуск."
 LangString DESC_SecDesktop ${LANG_RUSSIAN} "Создаёт ярлык на рабочем столе."
 LangString DESC_SecContext ${LANG_RUSSIAN} "Добавляет подменю Sunduk в меню правой кнопки мыши в Проводнике."
+LangString DESC_SecTypes ${LANG_RUSSIAN} "Файлы ZIP, RAR, 7Z, TAR, GZ, TGZ и ZST открываются в Sunduk двойным щелчком."
+LangString WINDOWS_ASKS ${LANG_RUSSIAN} "При первом двойном щелчке по архиву Windows спросит, чем его открыть.$\n$\nВыберите ${APP_NAME} и нажмите «Всегда». Вопрос появится по одному разу для каждого типа: ZIP, RAR, 7Z и так далее."
 
 ; Explorer keeps the library of its menu open. Windows still lets it be renamed, so the old one
 ; moves to the temporary folder, or stays under another name if that folder is on another drive.
@@ -134,15 +140,31 @@ Section "$(NAME_SecContext)" SecContext
   nsExec::ExecToLog '"$INSTDIR\${APP_EXE}" explorer-menu on'
 SectionEnd
 
+Section "$(NAME_SecTypes)" SecTypes
+  ; An update runs silently and must not undo what the user has turned off.
+  ${If} ${Silent}
+    nsExec::ExecToLog '"$INSTDIR\${APP_EXE}" file-types keep'
+    Pop $0
+  ${Else}
+    nsExec::ExecToLog '"$INSTDIR\${APP_EXE}" file-types on'
+    Pop $0
+    ${If} $0 == 2
+      MessageBox MB_OK|MB_ICONINFORMATION "$(WINDOWS_ASKS)"
+    ${EndIf}
+  ${EndIf}
+SectionEnd
+
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} $(DESC_SecCore)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} $(DESC_SecDesktop)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecContext} $(DESC_SecContext)
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecTypes} $(DESC_SecTypes)
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Section "Uninstall"
   nsExec::ExecToLog 'taskkill /F /IM "${APP_EXE}"'
   nsExec::ExecToLog '"$INSTDIR\${APP_EXE}" explorer-menu off'
+  nsExec::ExecToLog '"$INSTDIR\${APP_EXE}" file-types off'
 
   Delete "$DESKTOP\${APP_NAME}.lnk"
   Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"

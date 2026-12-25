@@ -13,6 +13,11 @@ foreach ($file in "sunduk-desktop.exe", "sunduk.exe", "sunduk_shell.dll", "LICEN
     if (-not (Test-Path "$folder\$file")) { throw "$file is not installed" }
 }
 if (-not (Test-Path -LiteralPath $menu)) { throw "no menu in Explorer" }
+$types = ".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".zst"
+foreach ($type in $types) {
+    $program = (Get-ItemProperty "HKCU:\Software\Classes\$type").'(default)'
+    if ($program -ne "Sunduk$type") { throw "$type opens in '$program'" }
+}
 
 & "$folder\sunduk.exe" create target\try.zip README.md
 if ($LASTEXITCODE) { throw "the installed program cannot create an archive" }
@@ -23,3 +28,6 @@ if ($LASTEXITCODE) { throw "the installed program cannot test an archive" }
 Start-Process "$folder\Uninstall.exe" "/S _?=$folder" -Wait
 if (Test-Path "$folder\sunduk-desktop.exe") { throw "the program is still there" }
 if (Test-Path -LiteralPath $menu) { throw "the menu is still there" }
+foreach ($type in $types) {
+    if (Test-Path "HKCU:\Software\Classes\Sunduk$type") { throw "$type is still taken" }
+}
