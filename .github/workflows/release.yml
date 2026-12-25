@@ -12,82 +12,56 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  test:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-
       # The version is set in rust-toolchain.toml.
       - name: Set up Rust
         run: rustup show active-toolchain || rustup toolchain install
-
       - uses: Swatinem/rust-cache@v2
+      - name: Test
+        run: cargo test --locked --workspace
 
+  package:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
       - name: Check that the tag is the version
         if: github.ref_type == 'tag'
         shell: pwsh
         run: |
           $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
           if ("v$version" -ne "${{ github.ref_name }}") { throw "Cargo.toml has version $version" }
-
-      - name: Test
-        run: cargo test --locked --workspace
-
+      - name: Set up Rust
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
       - name: Build
-        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         run: cargo build --release --locked -p sunduk-cli -p sunduk-native -p sunduk-shell
 
       - name: Pack
-        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
           if (-not (Test-Path $makensis)) { choco install nsis -y --no-progress }
-          $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
-          & $makensis "/DAPP_VERSION=$version" scripts\installer.nsi
-          if ($LASTEXITCODE) { throw "makensis failed" }
-
-          $portable = New-Item -ItemType Directory portable\Sunduk
-          Copy-Item target\release\sunduk-desktop.exe, target\release\sunduk.exe, target\release\sunduk_shell.dll, README.md, README.ru.md, LICENSE $portable
-          Copy-Item licenses\UnRAR.txt $portable\LICENSE-UnRAR.txt
-
-          New-Item -ItemType Directory dist
-          Copy-Item target\release\Sunduk-windows-x64-setup.exe dist
-          Compress-Archive $portable dist\Sunduk-windows-x64-portable.zip
-          Get-ChildItem dist | Get-FileHash -Algorithm SHA256 |
-            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
-            Out-File dist\SHA256SUMS.txt -Encoding ascii
+          try { scripts\pack.ps1 -MakeNsis $makensis }
+          catch { Write-Host "::error::Pack: $_"; exit 1 }
 
       - name: Try the installer
-        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
-          $ErrorActionPreference = "Stop"
-          $folder = "$env:LOCALAPPDATA\Programs\Sunduk"
-          $menu = "HKCU:\Software\Classes\*\shellex\ContextMenuHandlers\Sunduk"
-          $setup = Start-Process dist\Sunduk-windows-x64-setup.exe /S -Wait -PassThru
-          if ($setup.ExitCode) { throw "The installer failed: $($setup.ExitCode)" }
-          foreach ($file in "sunduk-desktop.exe", "sunduk.exe", "sunduk_shell.dll", "LICENSE", "Uninstall.exe") {
-            if (-not (Test-Path "$folder\$file")) { throw "$file is not installed" }
-          }
-          if (-not (Test-Path -LiteralPath $menu)) { throw "No menu in Explorer" }
-          & "$folder\sunduk.exe" create try.zip README.md
-          & "$folder\sunduk.exe" test try.zip
-          if ($LASTEXITCODE) { throw "The installed program does not work" }
-
-          Start-Process "$folder\Uninstall.exe" "/S _?=$folder" -Wait
-          if (Test-Path "$folder\sunduk-desktop.exe") { throw "The program is still there" }
-          if (Test-Path -LiteralPath $menu) { throw "The menu is still there" }
+          try { scripts\try-installer.ps1 }
+          catch { Write-Host "::error::Installer: $_"; exit 1 }
 
       - uses: actions/upload-artifact@v4
-        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
         with:
           name: sunduk
-          path: dist
+          path: target/dist
           if-no-files-found: error
 
   release:
-    needs: build
+    needs: [test, package]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:

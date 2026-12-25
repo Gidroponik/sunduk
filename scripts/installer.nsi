@@ -1,4 +1,4 @@
-; Sunduk Windows Installer (per-user NSIS script — no UAC required)
+﻿; Sunduk Windows Installer (per-user NSIS script — no UAC required)
 Unicode True
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
